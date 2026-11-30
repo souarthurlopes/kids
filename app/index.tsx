@@ -150,6 +150,11 @@ export default function Home() {
             )}
           </View>
         )}
+        <Button
+          label="Abrir Bíblia"
+          secondary
+          onPress={() => router.push("/bible")}
+        />
         {!!(notice || a.error) && (
           <Txt accessibilityRole="alert">{notice || a.error}</Txt>
         )}

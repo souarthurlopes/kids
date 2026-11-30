@@ -9,6 +9,7 @@ export const completionKey = (child: string, lesson: string) =>
 export const lessons = [
   {
     id: "creation",
+    scripture: { bookId: "GEN", chapter: 1 },
     title: "Um mundo feito com amor",
     reference: "Gênesis 1",
     emoji: "🌍",
@@ -22,6 +23,7 @@ export const lessons = [
   },
   {
     id: "samaritan",
+    scripture: { bookId: "LUK", chapter: 10, verseStart: 25, verseEnd: 37 },
     title: "O amor está nas pequenas atitudes",
     reference: "Lucas 10:25–37",
     emoji: "🤝",
@@ -35,6 +37,7 @@ export const lessons = [
   },
   {
     id: "shepherd",
+    scripture: { bookId: "LUK", chapter: 15, verseStart: 3, verseEnd: 7 },
     title: "Você é muito especial",
     reference: "Lucas 15:3–7",
     emoji: "🐑",

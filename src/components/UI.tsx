@@ -152,7 +152,14 @@ export function Page({
     >
       <View
         testID="brand-header"
-        style={[s.row, { justifyContent: "space-between", flexWrap: "nowrap",backgroundColor:brand.background }]}
+        style={[
+          s.row,
+          {
+            justifyContent: "space-between",
+            flexWrap: "nowrap",
+            backgroundColor: brand.background,
+          },
+        ]}
       >
         <BrandLogo compact />
         {headerRight}

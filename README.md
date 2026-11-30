@@ -60,3 +60,15 @@ Não há credenciais no repositório. A pasta `dist` é gerada. A publicação a
 ### Integração da marca e espaçamentos
 
 Cabeçalho único com logo e conta, fundo neutro contínuo com composição escura da logo (arquivo original intacto), cartões sem bordas decorativas e espaços reduzidos. Histórico e planejamento lado a lado no professor; lições compactas no celular. Botões mantêm altura mínima de 48 px. A composição da imagem ainda exige conferência em builds nativos.
+
+## Bíblia por API
+
+O app usa [bible-api.com](https://bible-api.com/) com a tradução **Bíblia Portuguesa Mundial**, identificador `bpm`, idioma Português (Brasil). A licença retornada no endpoint da tradução é `Public Domain`; a tela identifica edição, provedor e fonte. Esta integração é independente do plugin Bible Expert do ChatGPT.
+
+Acesso em **Abrir Bíblia**, disponível em todos os perfis, ou **Ler passagem na Bíblia**, nas lições. O leitor tem 66 livros, capítulos, versículos numerados, intervalos das lições, anterior/próximo e leitura por voz. Recontos infantis continuam identificados separadamente; a API não reescreve o texto bíblico. O catálogo estático usa IDs e nomes consultados no provedor; a resposta de cada capítulo é validada quanto à edição, livro, capítulo e números de versículo.
+
+Não exige chave, conta ou configuração do Supabase. O endpoint HTTPS é fixo; as consultas enviam apenas edição, livro e capítulo, sem nomes, IDs de crianças, diagnósticos ou tokens de conta. O provedor pode registrar informações técnicas de rede, como IP, de acordo com a política publicada no site. Não há busca automática de texto enquanto o leitor está fechado.
+
+Cache local independente dos dados familiares: `powerkids-bible-bpm-v1`, no máximo 12 capítulos consultados, validade de 24 horas. Consultas simultâneas ao mesmo capítulo são deduplicadas. Após expirar, tenta atualizar; se houver falha, exibe a cópia anterior com aviso e data. Não é uma Bíblia inteira offline. Sem cache, mostra erro e permite tentar novamente; nunca usa um texto inventado como fallback. Timeout de 10 segundos. O limite publicado pelo serviço é 15 consultas a cada 30 segundos por IP, sujeito a mudanças. Não há coleta em massa nem garantia de disponibilidade do serviço.
+
+Testes de serviço: validação, tradução incorreta, capítulo incorreto, intervalos, consultas concorrentes, cache, falha de rede, timeout e limite HTTP 429. Testes de interface usam respostas explicitamente fictícias de teste para simular rede e cache; consultas reais são verificadas separadamente. Áudio audível ainda depende do dispositivo.

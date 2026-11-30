@@ -30,6 +30,27 @@ export default function Lesson() {
         )}
         <Title>{l.title}</Title>
         <Txt>{l.reference} • Reconto infantil</Txt>
+        <Button
+          label="Ler passagem na Bíblia"
+          secondary
+          onPress={() =>
+            router.push({
+              pathname: "/bible",
+              params: {
+                book: l.scripture.bookId,
+                chapter: String(l.scripture.chapter),
+                from:
+                  "verseStart" in l.scripture
+                    ? String(l.scripture.verseStart)
+                    : undefined,
+                to:
+                  "verseEnd" in l.scripture
+                    ? String(l.scripture.verseEnd)
+                    : undefined,
+              },
+            })
+          }
+        />
       </Card>
       <Card>
         <Txt style={{ fontSize: 20, lineHeight: 32 }}>{l.story}</Txt>

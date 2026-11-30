@@ -9,6 +9,7 @@ function Routes() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="lesson" />
+      <Stack.Screen name="bible" />
       <Stack.Screen name="caa" />
       <Stack.Screen name="kids-activities" />
       <Stack.Screen name="parent-gate" />
