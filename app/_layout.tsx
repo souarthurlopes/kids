@@ -1,4 +1,5 @@
 import React from "react";
+import { brand } from "../src/theme/brand";
 import { Stack } from "expo-router";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { AppProvider, useApp } from "../src/context/AppContext";
@@ -23,7 +24,7 @@ function Routes() {
 export default function Layout() {
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={{ flex: 1 }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: brand.background }}>
         <AppProvider>
           <Routes />
         </AppProvider>

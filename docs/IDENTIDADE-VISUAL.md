@@ -10,7 +10,7 @@ Base: logo enviada na conversa, com POWER amarelo e KIDS azul, vermelho, roxo e 
 | Roxo | #754087 | Família e elementos da marca |
 | Turquesa | #25A8B4 | Comunicação CAA |
 | Roxo escuro | #633575 | Botões com texto branco |
-| Fundo | #FCFAFD | Superfície geral |
+| Fundo | #EDEDED | Superfície geral |
 | Texto | #29243A | Leitura principal |
 
 Usar fundos suaves nos cartões e manter o texto escuro. Amarelo e azul vivos não devem receber textos pequenos brancos. Preservar alto contraste e redução de estímulos: a cor não pode ser o único indicador de seleção, categoria ou conclusão.
@@ -27,3 +27,7 @@ Usar fundos suaves nos cartões e manter o texto escuro. Amarelo e azul vivos n�
 ## Estado desta reconstrução
 
 Logo original recebida, preservada e aplicada aos cabeçalhos. Base funcional reconstruída em `souarthurlopes/kids`, inicialmente vazio, com integração preparada para Supabase. Veja README para testes, configuração e pendências. Os arquivos antigos recuperados serviram como referência; a reconstrução não deve ser tratada como cópia integral da versão anterior.
+
+## Integração e densidade
+
+O JPEG original continua intacto. A logo é composta com `mixBlendMode: darken` sobre a superfície neutra #EDEDED, fundindo a área clara da imagem com a página sem moldura. Navegadores compatíveis aplicam a composição; validar visualmente em iOS/Android antes de distribuir builds nativos. Logo e conta compartilham o cabeçalho; espaçamento entre seções de 12 px, cartões sem contorno decorativo e botões de pelo menos 48 px. Alto contraste mantém os limites necessários.

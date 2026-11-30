@@ -56,3 +56,7 @@ npm run test:e2e
 Playwright usa Chromium em `/usr/bin/chromium`, servidor estático de testes na porta 3000 e larguras de celular/desktop. Ajuste esse caminho para outro ambiente. Os testes cobrem logo original carregada, quebra de saudação, progresso isolado, CAA e fala interceptada, confirmação adulta, atividade e rotina, observações e presença persistentes. Leitores de tela e teclado móvel ainda precisam de auditoria manual.
 
 Não há credenciais no repositório. A pasta `dist` é gerada. A publicação anterior foi preservada durante a reconstrução; uma nova versão deve ser validada antes de substituir o link público.
+
+### Integração da marca e espaçamentos
+
+Cabeçalho único com logo e conta, fundo neutro contínuo com composição escura da logo (arquivo original intacto), cartões sem bordas decorativas e espaços reduzidos. Histórico e planejamento lado a lado no professor; lições compactas no celular. Botões mantêm altura mínima de 48 px. A composição da imagem ainda exige conferência em builds nativos.

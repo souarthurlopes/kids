@@ -14,12 +14,18 @@ type Props = {
   compact?: boolean;
 };
 
-/** Exibe a marca completa, sem recorte, distorção ou substituição tipográfica. */
+/** Exibe a marca completa, sem recorte, distorção ou substituição tipográfica. A fusão escura integra o fundo claro do JPEG à superfície neutra. */
 export function BrandLogo({ source = originalLogo, compact = false }: Props) {
   const { width } = useWindowDimensions();
-  const logoWidth = Math.min(compact ? 152 : 300, Math.max(120, width - 48));
+  const logoWidth = Math.min(compact ? 144 : 280, Math.max(120, width - 48));
   return (
-    <View style={{ maxWidth: "100%", alignSelf: "flex-start" }}>
+    <View
+      style={{
+        maxWidth: "100%",
+        alignSelf: "flex-start",
+        mixBlendMode: "darken",
+      }}
+    >
       <Image
         source={source}
         accessibilityLabel="Power Kids"

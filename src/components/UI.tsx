@@ -45,8 +45,8 @@ export function Title({ children }: { children: React.ReactNode }) {
     <Txt
       accessibilityRole="header"
       style={{
-        fontSize: 28,
-        lineHeight: 37,
+        fontSize: 26,
+        lineHeight: 34,
         fontWeight: "800",
         letterSpacing: -0.5,
       }}
@@ -79,12 +79,14 @@ export function Card({
 }
 export function Button({
   label,
+  accessibilityLabel,
   onPress,
   secondary = false,
   disabled = false,
   style,
 }: {
   label: string;
+  accessibilityLabel?: string;
   onPress: () => void;
   secondary?: boolean;
   disabled?: boolean;
@@ -93,7 +95,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel || label}
       disabled={disabled}
       accessibilityState={{ disabled }}
       onPress={onPress}
@@ -127,10 +129,12 @@ export function Page({
   children,
   title,
   back = true,
+  headerRight,
 }: {
   children: React.ReactNode;
   title?: string;
   back?: boolean;
+  headerRight?: React.ReactNode;
 }) {
   const { width } = useWindowDimensions();
   return (
@@ -141,13 +145,17 @@ export function Page({
         width: "100%",
         maxWidth: 1100,
         alignSelf: "center",
-        padding: width < 600 ? 16 : 32,
-        gap: 20,
-        paddingBottom: 36,
+        padding: width < 600 ? 14 : 24,
+        gap: 12,
+        paddingBottom: 24,
       }}
     >
-      <View style={[s.row, { justifyContent: "space-between" }]}>
+      <View
+        testID="brand-header"
+        style={[s.row, { justifyContent: "space-between", flexWrap: "nowrap",backgroundColor:brand.background }]}
+      >
         <BrandLogo compact />
+        {headerRight}
         {back && (
           <Button
             label="← Voltar"
@@ -165,18 +173,17 @@ export function Page({
 }
 export const s = StyleSheet.create({
   card: {
-    padding: 20,
-    gap: 12,
-    borderRadius: 24,
+    padding: 16,
+    gap: 8,
+    borderRadius: 18,
     backgroundColor: "white",
-    borderWidth: 1,
-    borderColor: brand.border,
+    borderWidth: 0,
     minWidth: 0,
     maxWidth: "100%",
   },
   row: {
     flexDirection: "row",
-    gap: 12,
+    gap: 8,
     alignItems: "center",
     flexWrap: "wrap",
   },

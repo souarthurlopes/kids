@@ -10,7 +10,7 @@ export const brand = {
   primary: "#633575",
   ink: "#29243A",
   muted: "#62596C",
-  background: "#FCFAFD",
+  background: "#EDEDED",
   surface: "#FFFFFF",
   border: "#E7DEEC",
   tints: {

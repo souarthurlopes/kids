@@ -25,34 +25,34 @@ export default function Home() {
   ).length;
   return (
     <View style={{ flex: 1, backgroundColor: brand.background }}>
-      <Page back={false}>
-        <View style={[s.row, { justifyContent: "space-between" }]}>
-          <Txt style={s.label}>
-            {kids
-              ? "MEU UNIVERSO DE DESCOBERTAS"
-              : a.role === "teacher"
-                ? "ESPAÇO DO PROFESSOR"
-                : "CUIDAR, APRENDER E CRESCER"}
-          </Txt>
+      <Page
+        back={false}
+        headerRight={
           <Button
-            label={
-              kids
-                ? "Espaço dos adultos"
-                : a.demo
-                  ? "Demonstração • Entrar"
-                  : "Minha conta"
+            label={kids ? "Adultos" : a.demo ? "Entrar" : "Conta"}
+            accessibilityLabel={
+              kids ? "Espaço dos adultos" : a.demo ? "Entrar" : "Minha conta"
             }
             secondary
+            style={{ paddingHorizontal: 12 }}
             onPress={() => router.push(kids ? "/parent-gate" : "/auth")}
           />
-        </View>
-        <View style={{ gap: 8, minWidth: 0, width: "100%" }}>
+        }
+      >
+        <Txt style={s.label}>
+          {kids
+            ? "MEU UNIVERSO DE DESCOBERTAS"
+            : a.role === "teacher"
+              ? "ESPAÇO DO PROFESSOR"
+              : "CUIDAR, APRENDER E CRESCER"}
+        </Txt>
+        <View style={{ gap: 4, minWidth: 0, width: "100%" }}>
           <Title>
             {kids
               ? `Olá, ${child?.name || "pequeno explorador"}! ☀️`
               : `Olá, ${a.name.split(" ")[0]}! ☀️`}
           </Title>
-          <Txt style={{ fontSize: 17, lineHeight: 26, color: brand.muted }}>
+          <Txt style={{ fontSize: 16, lineHeight: 24, color: brand.muted }}>
             {kids
               ? "Seu jeito de aprender faz parte da nossa aventura."
               : "Que bom ter você aqui. Vamos crescer em amor hoje?"}
@@ -77,6 +77,7 @@ export default function Home() {
                         ? "Professores"
                         : "Modo Kids"
                   }
+                  style={{ paddingHorizontal: 10 }}
                   secondary={a.role !== r}
                   onPress={() => {
                     a.setRole(r);
@@ -95,21 +96,37 @@ export default function Home() {
                 accessibilityLabel={`Selecionar ${c.name}`}
                 onPress={() => a.setSelected(c.id)}
                 style={{
-                  minHeight: 64,
+                  minHeight: 52,
+                  flexBasis: "45%",
                   backgroundColor:
                     c.id === a.selected ? brand.tints.purple : "white",
                   borderRadius: 18,
-                  padding: 14,
+                  padding: 10,
                   maxWidth: "100%",
                   flexGrow: 1,
-                  borderWidth: 1,
-                  borderColor: brand.border,
+                  borderWidth: 0,
                 }}
               >
-                <Txt style={{ fontWeight: "800" }}>
-                  {c.avatar} {c.name} · {c.age} anos{" "}
-                  {a.selected === c.id ? "✓" : ""}
-                </Txt>
+                <View
+                  style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+                >
+                  <Txt style={{ fontSize: 20, lineHeight: 28 }}>{c.avatar}</Txt>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Txt
+                      style={{
+                        fontSize: 14,
+                        lineHeight: 20,
+                        fontWeight: "800",
+                      }}
+                    >
+                      {c.name}
+                    </Txt>
+                    <Txt style={{ fontSize: 12, lineHeight: 18 }}>
+                      {c.age} anos
+                    </Txt>
+                  </View>
+                  {a.selected === c.id && <Txt style={{ fontSize: 14 }}>✓</Txt>}
+                </View>
               </Pressable>
             ))}
           </View>
@@ -117,13 +134,17 @@ export default function Home() {
         {!kids && (
           <View style={s.row}>
             <Button
-              label="Histórico e participação"
+              label="Histórico"
+              accessibilityLabel="Histórico e participação"
+              style={{ flex: 1, minWidth: 120 }}
               secondary
               onPress={() => router.push("/history")}
             />
             {a.role === "teacher" && (
               <Button
-                label="Planejamento e observações"
+                label="Planejar aula"
+                accessibilityLabel="Planejamento e observações"
+                style={{ flex: 1, minWidth: 120 }}
                 onPress={() => router.push("/teacher")}
               />
             )}
@@ -138,7 +159,7 @@ export default function Home() {
               <Card
                 style={{
                   backgroundColor: brand.tints.yellow,
-                  padding: width < 600 ? 20 : 32,
+                  padding: width < 600 ? 16 : 24,
                 }}
               >
                 <Txt style={s.label}>
@@ -146,18 +167,22 @@ export default function Home() {
                     ? "PEQUENAS DESCOBERTAS, GRANDES CORAÇÕES"
                     : "UMA NOVA AVENTURA A CADA DIA"}
                 </Txt>
-                <Title>
+                <Txt
+                  accessibilityRole="header"
+                  style={{
+                    fontSize: width < 600 ? 23 : 28,
+                    lineHeight: width < 600 ? 31 : 37,
+                    fontWeight: "800",
+                  }}
+                >
                   {kids
                     ? "Vamos espalhar amor pelo mundo?"
                     : "Fé que conecta. Amor que transforma."}
-                </Title>
+                </Txt>
                 <Txt>
                   Um espaço para acolher cada criança, respeitar seu tempo e
                   descobrir o amor de Jesus.
                 </Txt>
-                {!a.settings.quiet && (
-                  <Txt style={{ fontSize: 32, lineHeight: 46 }}>🚀 💛 🌎</Txt>
-                )}
                 <Button
                   label={kids ? "Brincar com bondade" : "Explorar lições"}
                   onPress={() =>
@@ -193,7 +218,7 @@ export default function Home() {
             <View
               style={{
                 flexDirection: width >= 800 ? "row" : "column",
-                gap: 16,
+                gap: 12,
               }}
             >
               {lessons.map((l) => (
@@ -206,33 +231,47 @@ export default function Home() {
                   }
                   style={{ flex: 1, minWidth: 0 }}
                 >
-                  <Card style={{ backgroundColor: l.color, height: "100%" }}>
+                  <Card
+                    style={{
+                      backgroundColor: l.color,
+                      height: "100%",
+                      flexDirection: width < 800 ? "row" : "column",
+                      alignItems: width < 800 ? "center" : "stretch",
+                    }}
+                  >
                     {!a.settings.quiet && (
-                      <Txt style={{ fontSize: 38, lineHeight: 52 }}>
+                      <Txt
+                        style={{
+                          fontSize: width < 800 ? 32 : 38,
+                          lineHeight: width < 800 ? 44 : 52,
+                        }}
+                      >
                         {l.emoji}
                       </Txt>
                     )}
-                    <Txt style={s.label}>{l.reference}</Txt>
-                    <Txt
-                      style={{
-                        fontSize: 21,
-                        lineHeight: 29,
-                        fontWeight: "800",
-                      }}
-                    >
-                      {l.title}
-                    </Txt>
-                    <Txt>
-                      {a.done.includes(completionKey(a.selected, l.id))
-                        ? "✓ Vamos descobrir de novo?"
-                        : "Uma história para aprender e compartilhar →"}
-                    </Txt>
+                    <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                      <Txt style={s.label}>{l.reference}</Txt>
+                      <Txt
+                        style={{
+                          fontSize: width < 600 ? 19 : 21,
+                          lineHeight: width < 600 ? 26 : 29,
+                          fontWeight: "800",
+                        }}
+                      >
+                        {l.title}
+                      </Txt>
+                      <Txt>
+                        {a.done.includes(completionKey(a.selected, l.id))
+                          ? "✓ Vamos descobrir de novo?"
+                          : "Uma história para aprender e compartilhar →"}
+                      </Txt>
+                    </View>
                   </Card>
                 </Pressable>
               ))}
             </View>
             {!kids && (
-              <View style={{ gap: 16 }}>
+              <View style={{ gap: 12 }}>
                 <Card style={{ backgroundColor: brand.tints.turquoise }}>
                   <Title>Cada voz tem seu jeito</Title>
                   <Txt>
@@ -384,9 +423,8 @@ export default function Home() {
         <View
           style={{
             flexDirection: "row",
-            backgroundColor: "white",
-            borderTopWidth: 1,
-            borderColor: brand.border,
+            backgroundColor: brand.background,
+            borderTopWidth: 0,
             padding: 4,
           }}
         >
@@ -409,7 +447,8 @@ export default function Home() {
                 alignItems: "center",
                 justifyContent: "center",
                 borderRadius: 14,
-                backgroundColor: tab === id ? brand.tints.purple : "white",
+                backgroundColor:
+                  tab === id ? brand.tints.purple : "transparent",
               }}
             >
               <Txt style={{ fontSize: 20, lineHeight: 25 }}>{icon}</Txt>
