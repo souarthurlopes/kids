@@ -1,0 +1,347 @@
+import React, { createContext, useContext, useEffect, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Child, Role, initialChildren, completionKey } from "../data/content";
+import { supabase, requireProfile } from "../services/supabase";
+import {
+  Attendance,
+  Observation,
+  mergeAttendance,
+  validMeetingDate,
+} from "../types/followUp";
+export type CustomCard = {
+  id: string;
+  emoji: string;
+  label: string;
+  category: string;
+};
+export type Settings = {
+  contrast: boolean;
+  quiet: boolean;
+  large: boolean;
+  rate: number;
+  voice?: string;
+  cards: CustomCard[];
+  categories: string[];
+};
+const defaults: Settings = {
+  contrast: false,
+  quiet: false,
+  large: false,
+  rate: 0.85,
+  cards: [],
+  categories: [],
+};
+type State = {
+  role: Role;
+  demo: boolean;
+  name: string;
+  children: Child[];
+  selected: string;
+  done: string[];
+  settings: Settings;
+  ready: boolean;
+  error: string;
+  attendance: Attendance[];
+  observations: Observation[];
+  setRole: (r: Role) => void;
+  setSelected: (s: string) => void;
+  updateSettings: (s: Partial<Settings>) => void;
+  complete: (s: string) => Promise<void>;
+  addChild: (n: string, age: number) => Promise<void>;
+  setAvatar: (v: string) => Promise<void>;
+  loadAccount: () => Promise<void>;
+  signOut: () => Promise<void>;
+  enterDemo: () => void;
+  unlockAdult: (s: string) => Promise<void>;
+  saveObservation: (s: string) => Promise<void>;
+  saveAttendance: (
+    c: string,
+    d: string,
+    s: Attendance["status"],
+  ) => Promise<void>;
+};
+const Context = createContext<State>(null!);
+export function AppProvider({
+  children: content,
+}: {
+  children: React.ReactNode;
+}) {
+  const [role, changeRole] = useState<Role>("parent"),
+    [accountRole, setAccountRole] = useState<Role>("parent"),
+    [demo, setDemo] = useState(true),
+    [name, setName] = useState("Mariana"),
+    [children, setChildren] = useState(initialChildren),
+    [selected, setSelected] = useState("demo-lia"),
+    [done, setDone] = useState<string[]>([]),
+    [prefs, setPrefs] = useState<Record<string, Settings>>({}),
+    [attendance, setAttendance] = useState<Attendance[]>([]),
+    [observations, setObservations] = useState<Observation[]>([]),
+    [ready, setReady] = useState(false),
+    [error, setError] = useState("");
+  const settings = { ...defaults, ...prefs[selected] };
+  useEffect(() => {
+    AsyncStorage.getItem("powerkids-demo-v1")
+      .then((v) => {
+        if (v) {
+          const d = JSON.parse(v);
+          setChildren(d.children || initialChildren);
+          setDone(d.done || []);
+          setPrefs(d.preferences || {});
+          setAttendance(d.attendance || []);
+          setObservations(d.observations || []);
+        }
+      })
+      .catch(() => setError("Não foi possível restaurar a demonstração."))
+      .finally(() => setReady(true));
+  }, []);
+  useEffect(() => {
+    if (ready && demo)
+      AsyncStorage.setItem(
+        "powerkids-demo-v1",
+        JSON.stringify({
+          children,
+          done,
+          preferences: prefs,
+          attendance,
+          observations,
+        }),
+      ).catch(() => setError("Não foi possível salvar neste dispositivo."));
+  }, [children, done, prefs, attendance, observations, ready, demo]);
+  function setRole(r: Role) {
+    if (role === "child" && r !== "child") return;
+    if (
+      !demo &&
+      r !== accountRole &&
+      !(accountRole === "parent" && r === "child")
+    )
+      return;
+    changeRole(r);
+  }
+  async function loadAccount() {
+    if (!supabase)
+      throw Error("Configure o Supabase para habilitar contas reais.");
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) throw Error("Entre em sua conta.");
+    const [p, c, d, f, a, o] = await Promise.all([
+      requireProfile(user.id),
+      supabase.from("children").select("*"),
+      supabase.from("progress").select("*"),
+      supabase.from("child_preferences").select("*"),
+      supabase.from("attendance").select("*"),
+      supabase.from("observations").select("*"),
+    ]);
+    for (const result of [c, d, f, a, o])
+      if (result.error) throw Error(result.error.message);
+    setDemo(false);
+    changeRole(p.role);
+    setAccountRole(p.role);
+    setName(p.name);
+    setChildren(c.data || []);
+    setSelected(c.data?.[0]?.id || "");
+    setDone((d.data || []).map((v) => completionKey(v.child_id, v.lesson_id)));
+    setPrefs(
+      Object.fromEntries((f.data || []).map((v) => [v.child_id, v.settings])),
+    );
+    setAttendance(a.data || []);
+    setObservations(o.data || []);
+  }
+  function enterDemo() {
+    if (role === "child") return;
+    setDemo(true);
+    changeRole("parent");
+    setAccountRole("parent");
+    setName("Mariana");
+    setChildren(initialChildren);
+    setSelected("demo-lia");
+    setDone([]);
+    setPrefs({});
+    setAttendance([]);
+    setObservations([]);
+    setError("");
+  }
+  async function signOut() {
+    if (role === "child") throw Error("Confirme o acesso adulto.");
+    const r = await supabase?.auth.signOut();
+    if (r?.error) throw Error(r.error.message);
+    enterDemo();
+  }
+  async function unlockAdult(password: string) {
+    if (demo) {
+      if (password !== "12") throw Error("Tente novamente. Quanto é 7 + 5?");
+    } else {
+      if (!supabase) throw Error("Serviço indisponível.");
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user?.email) throw Error("Entre novamente.");
+      const { error } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password,
+      });
+      if (error) throw Error("Senha não confirmada.");
+    }
+    changeRole(demo ? "parent" : accountRole);
+  }
+  async function complete(id: string) {
+    if (!selected) throw Error("Selecione uma criança.");
+    if (!demo && supabase) {
+      const { error } = await supabase
+        .from("progress")
+        .upsert(
+          { child_id: selected, lesson_id: id },
+          { onConflict: "child_id,lesson_id", ignoreDuplicates: true },
+        );
+      if (error) throw Error(error.message);
+    }
+    setDone((v) =>
+      v.includes(completionKey(selected, id))
+        ? v
+        : [...v, completionKey(selected, id)],
+    );
+  }
+  function updateSettings(s: Partial<Settings>) {
+    if (!selected) return;
+    const next = { ...settings, ...s };
+    setPrefs((v) => ({ ...v, [selected]: next }));
+    if (!demo && supabase)
+      supabase
+        .from("child_preferences")
+        .upsert({ child_id: selected, settings: next })
+        .then(({ error }) => {
+          if (error) setError("Não foi possível sincronizar as preferências.");
+        });
+  }
+  async function addChild(n: string, age: number) {
+    if (role !== "parent")
+      throw Error("Apenas responsáveis podem cadastrar crianças.");
+    if (!n.trim() || !Number.isInteger(age) || age < 2 || age > 12)
+      throw Error("Informe nome e idade entre 2 e 12 anos.");
+    let child: Child = {
+      id: `demo-${Date.now()}`,
+      name: n.trim(),
+      age,
+      avatar: "🌻",
+    };
+    if (!demo && supabase) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const { data, error } = await supabase
+        .from("children")
+        .insert({
+          name: child.name,
+          age,
+          avatar: child.avatar,
+          guardian_id: user?.id,
+          consent_at: new Date().toISOString(),
+        })
+        .select()
+        .single();
+      if (error) throw Error(error.message);
+      child = data;
+    }
+    setChildren((v) => [...v, child]);
+    setSelected(child.id);
+  }
+  async function setAvatar(avatar: string) {
+    if (!demo && supabase) {
+      const { error } = await supabase
+        .from("children")
+        .update({ avatar })
+        .eq("id", selected);
+      if (error) throw Error(error.message);
+    }
+    setChildren((v) =>
+      v.map((c) => (c.id === selected ? { ...c, avatar } : c)),
+    );
+  }
+  async function saveObservation(body: string) {
+    if (role !== "teacher" || !selected)
+      throw Error("Selecione uma criança no espaço do professor.");
+    if (!body.trim() || body.length > 2000)
+      throw Error("Escreva uma observação de até 2.000 caracteres.");
+    let record: Observation = {
+      id: `demo-${Date.now()}`,
+      child_id: selected,
+      body: body.trim(),
+      created_at: new Date().toISOString(),
+    };
+    if (!demo && supabase) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const { data, error } = await supabase
+        .from("observations")
+        .insert({ ...record, id: undefined, teacher_id: user?.id })
+        .select()
+        .single();
+      if (error) throw Error(error.message);
+      record = data;
+    }
+    setObservations((v) => [record, ...v]);
+  }
+  async function saveAttendance(
+    classId: string,
+    date: string,
+    status: Attendance["status"],
+  ) {
+    if (role !== "teacher" || !selected || !classId)
+      throw Error("Selecione turma e criança.");
+    if (!validMeetingDate(date))
+      throw Error("Informe uma data válida até hoje (AAAA-MM-DD).");
+    let record: Attendance = {
+      id: `demo-${Date.now()}`,
+      child_id: selected,
+      class_id: classId,
+      meeting_date: date,
+      status,
+    };
+    if (!demo && supabase) {
+      const { data, error } = await supabase
+        .from("attendance")
+        .upsert(
+          { ...record, id: undefined },
+          { onConflict: "child_id,class_id,meeting_date" },
+        )
+        .select()
+        .single();
+      if (error) throw Error(error.message);
+      record = data;
+    }
+    setAttendance((v) => mergeAttendance(v, record));
+  }
+  return (
+    <Context.Provider
+      value={{
+        role,
+        demo,
+        name,
+        children,
+        selected,
+        done,
+        settings,
+        ready,
+        error,
+        attendance,
+        observations,
+        setRole,
+        setSelected,
+        updateSettings,
+        complete,
+        addChild,
+        setAvatar,
+        loadAccount,
+        signOut,
+        enterDemo,
+        unlockAdult,
+        saveObservation,
+        saveAttendance,
+      }}
+    >
+      {content}
+    </Context.Provider>
+  );
+}
+export const useApp = () => useContext(Context);

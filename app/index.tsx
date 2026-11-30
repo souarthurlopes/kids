@@ -1,0 +1,423 @@
+import React, { useState } from "react";
+import {
+  View,
+  Pressable,
+  TextInput,
+  Switch,
+  useWindowDimensions,
+} from "react-native";
+import { router } from "expo-router";
+import { useApp } from "../src/context/AppContext";
+import { lessons, completionKey } from "../src/data/content";
+import { Page, Card, Title, Txt, Button, s, brand } from "../src/components/UI";
+export default function Home() {
+  const a = useApp();
+  const { width } = useWindowDimensions();
+  const [tab, setTab] = useState("home"),
+    [name, setName] = useState(""),
+    [age, setAge] = useState("7"),
+    [consent, setConsent] = useState(false),
+    [notice, setNotice] = useState("");
+  const child = a.children.find((c) => c.id === a.selected);
+  const kids = a.role === "child";
+  const completed = lessons.filter((l) =>
+    a.done.includes(completionKey(a.selected, l.id)),
+  ).length;
+  return (
+    <View style={{ flex: 1, backgroundColor: brand.background }}>
+      <Page back={false}>
+        <View style={[s.row, { justifyContent: "space-between" }]}>
+          <Txt style={s.label}>
+            {kids
+              ? "MEU UNIVERSO DE DESCOBERTAS"
+              : a.role === "teacher"
+                ? "ESPAÇO DO PROFESSOR"
+                : "CUIDAR, APRENDER E CRESCER"}
+          </Txt>
+          <Button
+            label={
+              kids
+                ? "Espaço dos adultos"
+                : a.demo
+                  ? "Demonstração • Entrar"
+                  : "Minha conta"
+            }
+            secondary
+            onPress={() => router.push(kids ? "/parent-gate" : "/auth")}
+          />
+        </View>
+        <View style={{ gap: 8, minWidth: 0, width: "100%" }}>
+          <Title>
+            {kids
+              ? `Olá, ${child?.name || "pequeno explorador"}! ☀️`
+              : `Olá, ${a.name.split(" ")[0]}! ☀️`}
+          </Title>
+          <Txt style={{ fontSize: 17, lineHeight: 26, color: brand.muted }}>
+            {kids
+              ? "Seu jeito de aprender faz parte da nossa aventura."
+              : "Que bom ter você aqui. Vamos crescer em amor hoje?"}
+          </Txt>
+        </View>
+        {!kids && (
+          <View style={s.row}>
+            {(["parent", "teacher", "child"] as const)
+              .filter(
+                (r) =>
+                  a.demo ||
+                  r === a.role ||
+                  (a.role === "parent" && r === "child"),
+              )
+              .map((r) => (
+                <Button
+                  key={r}
+                  label={
+                    r === "parent"
+                      ? "Pais"
+                      : r === "teacher"
+                        ? "Professores"
+                        : "Modo Kids"
+                  }
+                  secondary={a.role !== r}
+                  onPress={() => {
+                    a.setRole(r);
+                    setTab("home");
+                  }}
+                />
+              ))}
+          </View>
+        )}
+        {!kids && (
+          <View style={s.row}>
+            {a.children.map((c) => (
+              <Pressable
+                key={c.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Selecionar ${c.name}`}
+                onPress={() => a.setSelected(c.id)}
+                style={{
+                  minHeight: 64,
+                  backgroundColor:
+                    c.id === a.selected ? brand.tints.purple : "white",
+                  borderRadius: 18,
+                  padding: 14,
+                  maxWidth: "100%",
+                  flexGrow: 1,
+                  borderWidth: 1,
+                  borderColor: brand.border,
+                }}
+              >
+                <Txt style={{ fontWeight: "800" }}>
+                  {c.avatar} {c.name} · {c.age} anos{" "}
+                  {a.selected === c.id ? "✓" : ""}
+                </Txt>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        {!kids && (
+          <View style={s.row}>
+            <Button
+              label="Histórico e participação"
+              secondary
+              onPress={() => router.push("/history")}
+            />
+            {a.role === "teacher" && (
+              <Button
+                label="Planejamento e observações"
+                onPress={() => router.push("/teacher")}
+              />
+            )}
+          </View>
+        )}
+        {!!(notice || a.error) && (
+          <Txt accessibilityRole="alert">{notice || a.error}</Txt>
+        )}
+        {(tab === "home" || tab === "lessons") && (
+          <>
+            {tab === "home" && (
+              <Card
+                style={{
+                  backgroundColor: brand.tints.yellow,
+                  padding: width < 600 ? 20 : 32,
+                }}
+              >
+                <Txt style={s.label}>
+                  {kids
+                    ? "PEQUENAS DESCOBERTAS, GRANDES CORAÇÕES"
+                    : "UMA NOVA AVENTURA A CADA DIA"}
+                </Txt>
+                <Title>
+                  {kids
+                    ? "Vamos espalhar amor pelo mundo?"
+                    : "Fé que conecta. Amor que transforma."}
+                </Title>
+                <Txt>
+                  Um espaço para acolher cada criança, respeitar seu tempo e
+                  descobrir o amor de Jesus.
+                </Txt>
+                {!a.settings.quiet && (
+                  <Txt style={{ fontSize: 32, lineHeight: 46 }}>🚀 💛 🌎</Txt>
+                )}
+                <Button
+                  label={kids ? "Brincar com bondade" : "Explorar lições"}
+                  onPress={() =>
+                    kids ? router.push("/kids-activities") : setTab("lessons")
+                  }
+                />
+              </Card>
+            )}
+            {kids && (
+              <View style={{ gap: 12 }}>
+                <Button
+                  label="Quero me comunicar"
+                  onPress={() => router.push("/caa")}
+                />
+                <Button
+                  label="Ver minha rotina visual"
+                  secondary
+                  onPress={() =>
+                    router.push({
+                      pathname: "/kids-activities",
+                      params: { tab: "routine" },
+                    })
+                  }
+                />
+              </View>
+            )}
+            <View style={[s.row, { justifyContent: "space-between" }]}>
+              <Title>Histórias para o coração</Title>
+              <Txt style={s.muted}>
+                {completed} descobertas de {child?.name || "sua criança"}
+              </Txt>
+            </View>
+            <View
+              style={{
+                flexDirection: width >= 800 ? "row" : "column",
+                gap: 16,
+              }}
+            >
+              {lessons.map((l) => (
+                <Pressable
+                  key={l.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Abrir lição ${l.title}`}
+                  onPress={() =>
+                    router.push({ pathname: "/lesson", params: { id: l.id } })
+                  }
+                  style={{ flex: 1, minWidth: 0 }}
+                >
+                  <Card style={{ backgroundColor: l.color, height: "100%" }}>
+                    {!a.settings.quiet && (
+                      <Txt style={{ fontSize: 38, lineHeight: 52 }}>
+                        {l.emoji}
+                      </Txt>
+                    )}
+                    <Txt style={s.label}>{l.reference}</Txt>
+                    <Txt
+                      style={{
+                        fontSize: 21,
+                        lineHeight: 29,
+                        fontWeight: "800",
+                      }}
+                    >
+                      {l.title}
+                    </Txt>
+                    <Txt>
+                      {a.done.includes(completionKey(a.selected, l.id))
+                        ? "✓ Vamos descobrir de novo?"
+                        : "Uma história para aprender e compartilhar →"}
+                    </Txt>
+                  </Card>
+                </Pressable>
+              ))}
+            </View>
+            {!kids && (
+              <View style={{ gap: 16 }}>
+                <Card style={{ backgroundColor: brand.tints.turquoise }}>
+                  <Title>Cada voz tem seu jeito</Title>
+                  <Txt>
+                    Cartões para comunicar desejos, sentimentos e necessidades.
+                    Em casa e na aula.
+                  </Txt>
+                  <Button
+                    label="Abrir comunicação CAA"
+                    secondary
+                    onPress={() => router.push("/caa")}
+                  />
+                </Card>
+                <Card style={{ backgroundColor: brand.tints.purple }}>
+                  <Title>O potinho da gratidão</Title>
+                  <Txt>
+                    Separem um potinho. Cada pessoa conta ou desenha algo pelo
+                    qual é grata. Guardem os papéis e conversem com carinho.
+                  </Txt>
+                  <Button
+                    label={
+                      a.done.includes(completionKey(a.selected, "family"))
+                        ? "✓ Momento registrado"
+                        : "Registrar nosso momento"
+                    }
+                    onPress={() =>
+                      a.complete("family").catch((e) => setNotice(e.message))
+                    }
+                  />
+                </Card>
+              </View>
+            )}
+          </>
+        )}
+        {tab === "family" && (
+          <Card>
+            <Title>Minha família</Title>
+            {a.children.map((c) => (
+              <Txt key={c.id}>
+                {c.avatar} {c.name} · {c.age} anos
+              </Txt>
+            ))}
+            {a.role === "parent" && (
+              <>
+                <TextInput
+                  accessibilityLabel="Nome da criança"
+                  placeholder="Nome da criança"
+                  value={name}
+                  onChangeText={setName}
+                  style={s.input}
+                />
+                <TextInput
+                  accessibilityLabel="Idade"
+                  value={age}
+                  onChangeText={setAge}
+                  keyboardType="number-pad"
+                  style={s.input}
+                />
+                <View style={s.row}>
+                  <Switch
+                    accessibilityLabel="Consentimento do responsável"
+                    value={consent}
+                    onValueChange={setConsent}
+                  />
+                  <Txt style={{ flex: 1 }}>
+                    Sou responsável e autorizo o acompanhamento da criança.
+                  </Txt>
+                </View>
+                <Button
+                  label="Adicionar criança"
+                  onPress={() => {
+                    if (!consent) {
+                      setNotice("Confirme o consentimento do responsável.");
+                      return;
+                    }
+                    a.addChild(name, Number(age))
+                      .then(() => {
+                        setName("");
+                        setNotice("Criança adicionada.");
+                      })
+                      .catch((e) => setNotice(e.message));
+                  }}
+                />
+                <Txt>Avatar de {child?.name}</Txt>
+                <View style={s.row}>
+                  {["🌻", "🦁", "🐑", "🐳", "🦋"].map((v) => (
+                    <Button
+                      key={v}
+                      label={v}
+                      secondary
+                      onPress={() =>
+                        a.setAvatar(v).catch((e) => setNotice(e.message))
+                      }
+                    />
+                  ))}
+                </View>
+              </>
+            )}
+          </Card>
+        )}
+        {tab === "more" && (
+          <Card>
+            <Title>Do seu jeito</Title>
+            {(
+              [
+                ["contrast", "Alto contraste"],
+                ["quiet", "Reduzir estímulos"],
+                ["large", "Texto ampliado"],
+              ] as const
+            ).map(([key, label]) => (
+              <View
+                key={key}
+                style={[s.row, { justifyContent: "space-between" }]}
+              >
+                <Txt style={{ flex: 1 }}>{label}</Txt>
+                <Switch
+                  accessibilityLabel={label}
+                  value={a.settings[key]}
+                  onValueChange={(v) => a.updateSettings({ [key]: v })}
+                />
+              </View>
+            ))}
+            <Txt>As preferências são individuais para cada criança.</Txt>
+            <Card>
+              <Txt style={{ fontWeight: "800" }}>
+                Comunicação com responsáveis
+              </Txt>
+              <Txt>
+                {a.demo
+                  ? "Exemplo fictício: “Nesta semana vamos conversar sobre bondade. Que tal praticar uma atitude de ajuda em família?”"
+                  : "O envio real de mensagens ainda não está disponível."}
+              </Txt>
+              <Txt style={s.muted}>
+                Mensagens e notificações reais continuam pendentes.
+              </Txt>
+            </Card>
+            <Button
+              label="Sair da conta"
+              secondary
+              onPress={() => a.signOut().catch((e) => setNotice(e.message))}
+            />
+          </Card>
+        )}
+        <Txt style={{ textAlign: "center", fontSize: 12, color: brand.muted }}>
+          Cada criança tem seu tempo. Cada descoberta importa.
+          {a.demo ? " • Demonstração com dados fictícios" : ""}
+        </Txt>
+      </Page>
+      {!kids && (
+        <View
+          style={{
+            flexDirection: "row",
+            backgroundColor: "white",
+            borderTopWidth: 1,
+            borderColor: brand.border,
+            padding: 4,
+          }}
+        >
+          {[
+            ["Início", "home", "⌂"],
+            ["Histórias", "lessons", "📖"],
+            ["Família", "family", "♡"],
+            ["CAA", "caa", "💬"],
+            ["Mais", "more", "☷"],
+          ].map(([label, id, icon]) => (
+            <Pressable
+              key={id}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              onPress={() => (id === "caa" ? router.push("/caa") : setTab(id))}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                minHeight: 60,
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: 14,
+                backgroundColor: tab === id ? brand.tints.purple : "white",
+              }}
+            >
+              <Txt style={{ fontSize: 20, lineHeight: 25 }}>{icon}</Txt>
+              <Txt style={{ fontSize: 11, fontWeight: "700" }}>{label}</Txt>
+            </Pressable>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}

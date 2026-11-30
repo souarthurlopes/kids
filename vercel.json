@@ -1,0 +1,1 @@
+{"framework":null,"buildCommand":"npm run build:web","outputDirectory":"dist","installCommand":"npm install --no-audit --no-fund","rewrites":[{"source":"/((?!_expo/|assets/|favicon.ico).*)","destination":"/index.html"}]}
