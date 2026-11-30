@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import {
   View,
   Pressable,
@@ -6,9 +6,10 @@ import {
   Switch,
   useWindowDimensions,
 } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
+import { formatLessonReference } from "../src/types/lessons";
 import { useApp } from "../src/context/AppContext";
-import { lessons, completionKey } from "../src/data/content";
+import { completionKey } from "../src/data/content";
 import { Page, Card, Title, Txt, Button, s, brand } from "../src/components/UI";
 export default function Home() {
   const a = useApp();
@@ -17,9 +18,22 @@ export default function Home() {
     [name, setName] = useState(""),
     [age, setAge] = useState("7"),
     [consent, setConsent] = useState(false),
-    [notice, setNotice] = useState("");
+    [notice, setNotice] = useState(""),
+    [refreshing, setRefreshing] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      a.refreshLessons().catch((e) => {
+        if (active) setNotice(e.message);
+      });
+      return () => {
+        active = false;
+      };
+    }, [a.refreshLessons]),
+  );
   const child = a.children.find((c) => c.id === a.selected);
   const kids = a.role === "child";
+  const lessons = a.publishedLessons;
   const completed = lessons.filter((l) =>
     a.done.includes(completionKey(a.selected, l.id)),
   ).length;
@@ -58,6 +72,35 @@ export default function Home() {
               : "Que bom ter você aqui. Vamos crescer em amor hoje?"}
           </Txt>
         </View>
+        {tab === "home" && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Abrir Bíblia"
+            onPress={() => router.push("/bible")}
+          >
+            <Card
+              style={{
+                backgroundColor: brand.tints.turquoise,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 12,
+              }}
+            >
+              {!a.settings.quiet && (
+                <Txt style={{ fontSize: 34, lineHeight: 46 }}>📖</Txt>
+              )}
+              <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                <Title>Bíblia</Title>
+                <Txt>
+                  Leia ou ouça a Palavra de Deus. Escolha um livro e comece.
+                </Txt>
+                <Txt style={{ fontWeight: "800", color: brand.primary }}>
+                  Abrir Bíblia →
+                </Txt>
+              </View>
+            </Card>
+          </Pressable>
+        )}
         {!kids && (
           <View style={s.row}>
             {(["parent", "teacher", "child"] as const)
@@ -150,11 +193,6 @@ export default function Home() {
             )}
           </View>
         )}
-        <Button
-          label="Abrir Bíblia"
-          secondary
-          onPress={() => router.push("/bible")}
-        />
         {!!(notice || a.error) && (
           <Txt accessibilityRole="alert">{notice || a.error}</Txt>
         )}
@@ -215,11 +253,49 @@ export default function Home() {
               </View>
             )}
             <View style={[s.row, { justifyContent: "space-between" }]}>
-              <Title>Histórias para o coração</Title>
+              <Title>Lições da turma</Title>
+              {!a.demo && (
+                <Button
+                  label={refreshing ? "Atualizando…" : "Atualizar lições"}
+                  secondary
+                  disabled={refreshing}
+                  onPress={async () => {
+                    setRefreshing(true);
+                    try {
+                      await a.refreshLessons();
+                      setNotice("");
+                    } catch (e) {
+                      setNotice(
+                        e instanceof Error
+                          ? e.message
+                          : "Não foi possível atualizar.",
+                      );
+                    } finally {
+                      setRefreshing(false);
+                    }
+                  }}
+                />
+              )}
               <Txt style={s.muted}>
-                {completed} descobertas de {child?.name || "sua criança"}
+                {completed} lições concluídas de {child?.name || "sua criança"}
               </Txt>
             </View>
+            {!lessons.length && (
+              <Card>
+                <Title>Nenhuma lição publicada ainda</Title>
+                <Txt>
+                  {kids
+                    ? "Seu professor vai compartilhar as lições da turma aqui."
+                    : `As lições aparecerão aqui quando forem publicadas para a turma de ${child?.name || "sua criança"}.`}
+                </Txt>
+                {a.role === "teacher" && (
+                  <Button
+                    label="Criar e publicar lições"
+                    onPress={() => router.push("/teacher")}
+                  />
+                )}
+              </Card>
+            )}
             <View
               style={{
                 flexDirection: width >= 800 ? "row" : "column",
@@ -238,7 +314,7 @@ export default function Home() {
                 >
                   <Card
                     style={{
-                      backgroundColor: l.color,
+                      backgroundColor: brand.tints.blue,
                       height: "100%",
                       flexDirection: width < 800 ? "row" : "column",
                       alignItems: width < 800 ? "center" : "stretch",
@@ -251,11 +327,13 @@ export default function Home() {
                           lineHeight: width < 800 ? 44 : 52,
                         }}
                       >
-                        {l.emoji}
+                        📖
                       </Txt>
                     )}
                     <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                      <Txt style={s.label}>{l.reference}</Txt>
+                      <Txt style={s.label}>
+                        {formatLessonReference(l.scripture) || "Lição da turma"}
+                      </Txt>
                       <Txt
                         style={{
                           fontSize: width < 600 ? 19 : 21,
@@ -268,7 +346,7 @@ export default function Home() {
                       <Txt>
                         {a.done.includes(completionKey(a.selected, l.id))
                           ? "✓ Vamos descobrir de novo?"
-                          : "Uma história para aprender e compartilhar →"}
+                          : "Abrir lição →"}
                       </Txt>
                     </View>
                   </Card>
@@ -435,7 +513,7 @@ export default function Home() {
         >
           {[
             ["Início", "home", "⌂"],
-            ["Histórias", "lessons", "📖"],
+            ["Lições", "lessons", "📖"],
             ["Família", "family", "♡"],
             ["CAA", "caa", "💬"],
             ["Mais", "more", "☷"],

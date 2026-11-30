@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cards, lessons, completionKey } from "../src/data/content";
+import { cards, completionKey } from "../src/data/content";
 import { mergeAttendance, validMeetingDate } from "../src/types/followUp";
 test("CAA tem 21 cartões únicos, quatro categorias e texto falável", () => {
   assert.equal(cards.length, 21);
@@ -8,9 +8,7 @@ test("CAA tem 21 cartões únicos, quatro categorias e texto falável", () => {
   assert.equal(new Set(cards.map((c) => c.category)).size, 4);
   assert.ok(cards.every((c) => c.label && c.emoji));
 });
-test("lições possuem resposta válida e acompanhamento individual", () => {
-  for (const l of lessons)
-    assert.ok(l.answer >= 0 && l.answer < l.options.length);
+test("acompanhamento é individual por criança", () => {
   assert.notEqual(
     completionKey("lia", "creation"),
     completionKey("noah", "creation"),

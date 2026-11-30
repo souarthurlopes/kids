@@ -1,3 +1,4 @@
+import { publishDemoLesson } from "./helpers";
 import { test, expect } from "@playwright/test";
 const fixture = (book: string, chapter: number) => ({
   translation: { identifier: "bpm", name: "Bíblia Portuguesa Mundial" },
@@ -24,10 +25,14 @@ test("lição abre passagem original, permite ouvir e ler o capítulo completo",
     const parts = new URL(route.request().url()).pathname.split("/");
     await route.fulfill({ json: fixture(parts[3], Number(parts[4])) });
   });
-  await page.goto("/");
+  await publishDemoLesson(page, {
+    title: "Lição de teste da API",
+    reference: "Lucas 10:25-37",
+  });
   await page
     .getByRole("button", {
-      name: "Abrir lição O amor está nas pequenas atitudes",
+      name: "Abrir lição Lição de teste da API",
+      exact: true,
     })
     .click();
   await page

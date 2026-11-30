@@ -1,4 +1,18 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+} from "react";
+import {
+  LessonPlan,
+  LessonInput,
+  Enrollment,
+  prepareLesson,
+  publishedForChild,
+  normalizePlan,
+} from "../types/lessons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Child, Role, initialChildren, completionKey } from "../data/content";
 import { supabase, requireProfile } from "../services/supabase";
@@ -32,6 +46,11 @@ const defaults: Settings = {
   categories: [],
 };
 type State = {
+  refreshLessons: () => Promise<void>;
+  lessonPlans: LessonPlan[];
+  publishedLessons: LessonPlan[];
+  saveLesson: (input: LessonInput, publish: boolean) => Promise<LessonPlan>;
+  setLessonPublished: (id: string, publish: boolean) => Promise<void>;
   role: Role;
   demo: boolean;
   name: string;
@@ -78,6 +97,14 @@ export function AppProvider({
     [observations, setObservations] = useState<Observation[]>([]),
     [ready, setReady] = useState(false),
     [error, setError] = useState("");
+  const [lessonPlans, setLessonPlans] = useState<LessonPlan[]>([]);
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
+  const publishedLessons = publishedForChild(
+    lessonPlans,
+    selected,
+    enrollments,
+    demo,
+  );
   const settings = { ...defaults, ...prefs[selected] };
   useEffect(() => {
     AsyncStorage.getItem("powerkids-demo-v1")
@@ -89,6 +116,7 @@ export function AppProvider({
           setPrefs(d.preferences || {});
           setAttendance(d.attendance || []);
           setObservations(d.observations || []);
+          setLessonPlans((d.lessonPlans || []).map(normalizePlan));
         }
       })
       .catch(() => setError("Não foi possível restaurar a demonstração."))
@@ -104,9 +132,19 @@ export function AppProvider({
           preferences: prefs,
           attendance,
           observations,
+          lessonPlans,
         }),
       ).catch(() => setError("Não foi possível salvar neste dispositivo."));
-  }, [children, done, prefs, attendance, observations, ready, demo]);
+  }, [
+    children,
+    done,
+    prefs,
+    attendance,
+    observations,
+    lessonPlans,
+    ready,
+    demo,
+  ]);
   function setRole(r: Role) {
     if (role === "child" && r !== "child") return;
     if (
@@ -124,15 +162,17 @@ export function AppProvider({
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) throw Error("Entre em sua conta.");
-    const [p, c, d, f, a, o] = await Promise.all([
+    const [p, c, d, f, a, o, plans, memberships] = await Promise.all([
       requireProfile(user.id),
       supabase.from("children").select("*"),
       supabase.from("progress").select("*"),
       supabase.from("child_preferences").select("*"),
       supabase.from("attendance").select("*"),
       supabase.from("observations").select("*"),
+      supabase.from("lesson_plans").select("*"),
+      supabase.from("enrollments").select("child_id,class_id"),
     ]);
-    for (const result of [c, d, f, a, o])
+    for (const result of [c, d, f, a, o, plans, memberships])
       if (result.error) throw Error(result.error.message);
     setDemo(false);
     changeRole(p.role);
@@ -146,6 +186,8 @@ export function AppProvider({
     );
     setAttendance(a.data || []);
     setObservations(o.data || []);
+    setLessonPlans((plans.data || []).map(normalizePlan));
+    setEnrollments(memberships.data || []);
   }
   function enterDemo() {
     if (role === "child") return;
@@ -159,6 +201,8 @@ export function AppProvider({
     setPrefs({});
     setAttendance([]);
     setObservations([]);
+    setLessonPlans([]);
+    setEnrollments([]);
     setError("");
   }
   async function signOut() {
@@ -312,9 +356,80 @@ export function AppProvider({
     }
     setAttendance((v) => mergeAttendance(v, record));
   }
+  const refreshLessons = useCallback(async () => {
+    if (demo || !supabase) return;
+    const [plans, memberships] = await Promise.all([
+      supabase.from("lesson_plans").select("*"),
+      supabase.from("enrollments").select("child_id,class_id"),
+    ]);
+    if (plans.error || memberships.error)
+      throw Error("Não foi possível atualizar as lições. Confira sua conexão.");
+    setLessonPlans((plans.data || []).map(normalizePlan));
+    setEnrollments(memberships.data || []);
+  }, [demo]);
+  async function saveLesson(input: LessonInput, publish: boolean) {
+    if (role !== "teacher")
+      throw Error("Apenas professores podem criar lições.");
+    const data = prepareLesson(input);
+    if (input.id && !lessonPlans.some((p) => p.id === input.id))
+      throw Error("Lição não disponível para edição.");
+    let plan: LessonPlan = {
+      ...data,
+      id: input.id || `demo-lesson-${Date.now()}`,
+      published_at: publish ? new Date().toISOString() : null,
+    };
+    if (!demo) {
+      if (!supabase) throw Error("Serviço não configurado.");
+      const request = input.id
+        ? supabase
+            .from("lesson_plans")
+            .update({ ...data, published_at: plan.published_at })
+            .eq("id", input.id)
+        : supabase
+            .from("lesson_plans")
+            .insert({ ...data, published_at: plan.published_at });
+      const { data: row, error } = await request.select().single();
+      if (error) throw Error(error.message);
+      plan = normalizePlan(row);
+    }
+    setLessonPlans((current) => [
+      plan,
+      ...current.filter((p) => p.id !== plan.id),
+    ]);
+    return plan;
+  }
+  async function setLessonPublished(id: string, publish: boolean) {
+    if (role !== "teacher")
+      throw Error("Apenas professores podem publicar lições.");
+    const plan = lessonPlans.find((p) => p.id === id);
+    if (!plan) throw Error("Lição não disponível.");
+    let updated = {
+      ...plan,
+      published_at: publish ? new Date().toISOString() : null,
+    };
+    if (!demo) {
+      if (!supabase) throw Error("Serviço não configurado.");
+      const { data, error } = await supabase
+        .from("lesson_plans")
+        .update({ published_at: updated.published_at })
+        .eq("id", id)
+        .select()
+        .single();
+      if (error) throw Error(error.message);
+      updated = normalizePlan(data);
+    }
+    setLessonPlans((current) =>
+      current.map((p) => (p.id === id ? updated : p)),
+    );
+  }
   return (
     <Context.Provider
       value={{
+        refreshLessons,
+        lessonPlans,
+        publishedLessons,
+        saveLesson,
+        setLessonPublished,
         role,
         demo,
         name,

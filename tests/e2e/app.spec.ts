@@ -1,3 +1,4 @@
+import { publishDemoLesson } from "./helpers";
 import { test, expect } from "@playwright/test";
 test("logo original carrega e saudação cabe em telas pequenas", async ({
   page,
@@ -34,24 +35,23 @@ test("logo original carrega e saudação cabe em telas pequenas", async ({
 test("lição salva progresso individual e persiste na demonstração", async ({
   page,
 }) => {
-  await page.goto("/");
+  await publishDemoLesson(page, { title: "Cuidar com amor" });
   await page
-    .getByRole("button", { name: "Abrir lição Um mundo feito com amor" })
+    .getByRole("button", { name: "Abrir lição Cuidar com amor", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Cuidar das plantas", exact: true })
+    .getByRole("button", { name: "Concluir lição", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Concluir minha descoberta", exact: true })
-    .click();
-  await expect(page.getByText("Descoberta registrada!")).toBeVisible();
+  await expect(
+    page.getByText("Lição concluída! Cada descoberta importa."),
+  ).toBeVisible();
   await page.getByRole("button", { name: "← Voltar", exact: true }).click();
   await page.reload();
-  await expect(page.getByText("1 descobertas de Lia")).toBeVisible();
+  await expect(page.getByText("1 lições concluídas de Lia")).toBeVisible();
   await page
     .getByRole("button", { name: "Selecionar Noah", exact: true })
     .click();
-  await expect(page.getByText("0 descobertas de Noah")).toBeVisible();
+  await expect(page.getByText("0 lições concluídas de Noah")).toBeVisible();
 });
 test("CAA: duas colunas, fala, frases e cartão persistente", async ({
   page,

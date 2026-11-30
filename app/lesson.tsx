@@ -1,65 +1,89 @@
-import React, { useState, useEffect } from "react";
-import { router, useLocalSearchParams } from "expo-router";
+import React, { useEffect, useState, useCallback } from "react";
+import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
 import * as Speech from "expo-speech";
 import { useApp } from "../src/context/AppContext";
-import { lessons, completionKey } from "../src/data/content";
-import { Page, Card, Title, Txt, Button } from "../src/components/UI";
+import { completionKey } from "../src/data/content";
+import { formatLessonReference } from "../src/types/lessons";
+import { Page, Card, Title, Txt, Button, brand } from "../src/components/UI";
 export default function Lesson() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const l = lessons.find((l) => l.id === id);
   const a = useApp();
-  const [answer, setAnswer] = useState<number>(),
-    [notice, setNotice] = useState("");
+  const l = (a.role === "teacher" ? a.lessonPlans : a.publishedLessons).find(
+    (p) => p.id === id,
+  );
+  const [notice, setNotice] = useState("");
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      a.refreshLessons().catch((e) => {
+        if (active) setNotice(e.message);
+      });
+      return () => {
+        active = false;
+      };
+    }, [a.refreshLessons]),
+  );
   useEffect(
     () => () => {
       Speech.stop();
     },
-    [],
+    [id],
   );
+  if (!a.ready)
+    return (
+      <Page>
+        <Txt>Carregando lição…</Txt>
+      </Page>
+    );
   if (!l)
     return (
       <Page>
-        <Txt>Lição não encontrada.</Txt>
+        <Title>Lição indisponível</Title>
+        <Txt>Esta lição não está publicada para a turma selecionada.</Txt>
       </Page>
     );
   return (
     <Page>
-      <Card style={{ backgroundColor: l.color }}>
-        {!a.settings.quiet && (
-          <Txt style={{ fontSize: 58, lineHeight: 75 }}>{l.emoji}</Txt>
-        )}
+      <Card style={{ backgroundColor: brand.tints.blue }}>
         <Title>{l.title}</Title>
-        <Txt>{l.reference} • Reconto infantil</Txt>
-        <Button
-          label="Ler passagem na Bíblia"
-          secondary
-          onPress={() =>
-            router.push({
-              pathname: "/bible",
-              params: {
-                book: l.scripture.bookId,
-                chapter: String(l.scripture.chapter),
-                from:
-                  "verseStart" in l.scripture
-                    ? String(l.scripture.verseStart)
-                    : undefined,
-                to:
-                  "verseEnd" in l.scripture
-                    ? String(l.scripture.verseEnd)
-                    : undefined,
-              },
-            })
-          }
-        />
+        <Txt>
+          {l.published_at
+            ? "Lição publicada para a turma"
+            : "Rascunho • prévia do professor"}
+        </Txt>
+        {l.scripture && (
+          <>
+            <Txt>{formatLessonReference(l.scripture)}</Txt>
+            <Button
+              label="Ler passagem na Bíblia"
+              secondary
+              onPress={() =>
+                router.push({
+                  pathname: "/bible",
+                  params: {
+                    book: l.scripture!.bookId,
+                    chapter: String(l.scripture!.chapter),
+                    from: l.scripture!.verseStart
+                      ? String(l.scripture!.verseStart)
+                      : undefined,
+                    to: l.scripture!.verseEnd
+                      ? String(l.scripture!.verseEnd)
+                      : undefined,
+                  },
+                })
+              }
+            />
+          </>
+        )}
       </Card>
       <Card>
-        <Txt style={{ fontSize: 20, lineHeight: 32 }}>{l.story}</Txt>
+        <Txt style={{ fontSize: 20, lineHeight: 32 }}>{l.body}</Txt>
         <Button
-          label="Ouvir a história"
+          label="Ouvir a lição"
           secondary
           onPress={() => {
             Speech.stop();
-            Speech.speak(l.story, {
+            Speech.speak(l.body, {
               language: "pt-BR",
               rate: a.settings.rate,
               voice: a.settings.voice,
@@ -76,46 +100,30 @@ export default function Lesson() {
           }}
         />
       </Card>
-      <Card>
-        <Title>Vamos pensar juntos?</Title>
-        <Txt>{l.question}</Txt>
-        {l.options.map((v, i) => (
-          <Button
-            key={v}
-            label={v}
-            secondary={answer !== i}
-            onPress={() => {
-              setAnswer(i);
-              setNotice(
-                i === l.answer
-                  ? "Isso mesmo! Que boa descoberta. 💛"
-                  : "Você pode reler a história e tentar de novo.",
-              );
-            }}
-          />
-        ))}
-      </Card>
-      <Card>
-        <Title>Leve o amor para casa</Title>
-        <Txt>{l.activity}</Txt>
+      {!!l.activity && (
+        <Card>
+          <Title>Vamos praticar?</Title>
+          <Txt>{l.activity}</Txt>
+        </Card>
+      )}
+      {a.role !== "teacher" && (
         <Button
           label={
             a.done.includes(completionKey(a.selected, l.id))
               ? "✓ Lição concluída"
-              : "Concluir minha descoberta"
+              : "Concluir lição"
           }
-          onPress={() => {
-            if (answer !== l.answer) {
-              setNotice("Explore a pergunta antes de concluir. Sem pressa!");
-              return;
-            }
-            a.complete(l.id)
-              .then(() => setNotice("Descoberta registrada! 🌟"))
-              .catch((e) => setNotice(e.message));
-          }}
+          onPress={() =>
+            a
+              .complete(l.id)
+              .then(() =>
+                setNotice("Lição concluída! Cada descoberta importa."),
+              )
+              .catch((e) => setNotice(e.message))
+          }
         />
-        <Txt accessibilityLiveRegion="polite">{notice}</Txt>
-      </Card>
+      )}
+      <Txt accessibilityLiveRegion="polite">{notice}</Txt>
     </Page>
   );
 }

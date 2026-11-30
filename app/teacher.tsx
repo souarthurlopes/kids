@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { View, TextInput } from "react-native";
 import { useApp } from "../src/context/AppContext";
 import { supabase } from "../src/services/supabase";
+import { formatLessonReference } from "../src/types/lessons";
+import { router } from "expo-router";
 import { localDate } from "../src/types/followUp";
 import { Page, Card, Title, Txt, Button, s } from "../src/components/UI";
 import { ChildHistory } from "../src/components/ChildHistory";
@@ -14,11 +16,11 @@ export default function Teacher() {
     [enrollments, setEnrollments] = useState<
       { child_id: string; class_id: string }[]
     >([]),
-    [plans, setPlans] = useState<
-      { id: string; title: string; body: string; class_id: string }[]
-    >([]),
     [title, setTitle] = useState(""),
     [body, setBody] = useState(""),
+    [activity, setActivity] = useState(""),
+    [reference, setReference] = useState(""),
+    [editing, setEditing] = useState<string>(),
     [note, setNote] = useState(""),
     [date, setDate] = useState(localDate()),
     [busy, setBusy] = useState(false),
@@ -28,16 +30,14 @@ export default function Teacher() {
       Promise.all([
         supabase.from("classes").select("*"),
         supabase.from("enrollments").select("*"),
-        supabase.from("lesson_plans").select("*"),
-      ]).then(([c, e, p]) => {
-        if (c.error || e.error || p.error) {
+      ]).then(([c, e]) => {
+        if (c.error || e.error) {
           setNotice("Não foi possível carregar as turmas.");
           return;
         }
         setClasses(c.data || []);
         setClassId(c.data?.[0]?.id || "");
         setEnrollments(e.data || []);
-        setPlans(p.data || []);
       });
   }, [a.demo, a.role]);
   const children = a.children.filter(
@@ -74,7 +74,14 @@ export default function Teacher() {
               key={c.id}
               label={c.name}
               secondary={classId !== c.id}
-              onPress={() => setClassId(c.id)}
+              onPress={() => {
+                setClassId(c.id);
+                setEditing(undefined);
+                setTitle("");
+                setBody("");
+                setActivity("");
+                setReference("");
+              }}
             />
           ))}
         </View>
@@ -83,63 +90,141 @@ export default function Teacher() {
         )}
       </Card>
       <Card>
-        <Title>Planejar uma lição</Title>
+        <Title>{editing ? "Editar lição" : "Criar lição para a turma"}</Title>
+        <Txt>
+          Rascunhos ficam apenas no espaço do professor. Publique para a lição
+          aparecer para as crianças da turma selecionada.
+        </Txt>
         <TextInput
           accessibilityLabel="Título da lição"
           placeholder="Título da lição"
           value={title}
           onChangeText={setTitle}
+          maxLength={120}
           style={s.input}
         />
         <TextInput
-          accessibilityLabel="Plano de aula"
-          placeholder="História, atividades e materiais"
+          accessibilityLabel="Texto da lição"
+          placeholder="Texto, história ou orientações para a criança"
           value={body}
           onChangeText={setBody}
+          maxLength={20000}
           multiline
-          style={[s.input, { minHeight: 120 }]}
+          style={[s.input, { minHeight: 140 }]}
         />
-        <Button
-          label="Salvar planejamento"
-          disabled={busy}
-          onPress={() =>
-            action(async () => {
-              if (!classId || !title.trim() || !body.trim())
-                throw Error("Escolha uma turma e preencha o planejamento.");
-              let plan = {
-                id: `demo-${Date.now()}`,
-                title: title.trim(),
-                body: body.trim(),
-                class_id: classId,
-              };
-              if (!a.demo && supabase) {
-                const { data, error } = await supabase
-                  .from("lesson_plans")
-                  .insert({
-                    title: plan.title,
-                    body: plan.body,
-                    class_id: classId,
-                  })
-                  .select()
-                  .single();
-                if (error) throw Error(error.message);
-                plan = data;
+        <TextInput
+          accessibilityLabel="Referência bíblica"
+          placeholder="Referência bíblica (opcional): Lucas 10:25-37"
+          value={reference}
+          onChangeText={setReference}
+          maxLength={80}
+          style={s.input}
+        />
+        <TextInput
+          accessibilityLabel="Atividade da lição"
+          placeholder="Atividade ou desafio (opcional)"
+          value={activity}
+          onChangeText={setActivity}
+          maxLength={2000}
+          multiline
+          style={[s.input, { minHeight: 80 }]}
+        />
+        {editing && (
+          <Txt>
+            Salvar como rascunho retira a lição da área das crianças até que
+            seja publicada novamente.
+          </Txt>
+        )}
+        <View style={s.row}>
+          {[false, true].map((publish) => (
+            <Button
+              key={String(publish)}
+              label={publish ? "Publicar lição" : "Salvar rascunho"}
+              secondary={!publish}
+              disabled={busy || !classId}
+              onPress={() =>
+                action(async () => {
+                  await a.saveLesson(
+                    { id: editing, classId, title, body, activity, reference },
+                    publish,
+                  );
+                  setEditing(undefined);
+                  setTitle("");
+                  setBody("");
+                  setActivity("");
+                  setReference("");
+                })
               }
-              setPlans((v) => [...v, plan]);
+            />
+          ))}
+        </View>
+        {editing && (
+          <Button
+            label="Cancelar edição"
+            secondary
+            onPress={() => {
+              setEditing(undefined);
               setTitle("");
               setBody("");
-            })
-          }
-        />
-        {plans
+              setActivity("");
+              setReference("");
+            }}
+          />
+        )}
+        <Txt>
+          {a.demo
+            ? "Na demonstração, lições são salvas neste dispositivo. Em contas reais, ficam na turma cadastrada."
+            : "Apenas crianças matriculadas nesta turma e seus responsáveis recebem as publicações."}
+        </Txt>
+      </Card>
+      <Card>
+        <Title>Lições da turma</Title>
+        {!a.lessonPlans.some((p) => p.class_id === classId) && (
+          <Txt>Nenhuma lição criada para esta turma.</Txt>
+        )}
+        {a.lessonPlans
           .filter((p) => p.class_id === classId)
           .map((p) => (
             <Card key={p.id}>
-              <Txt style={{ fontWeight: "800" }}>{p.title}</Txt>
-              <Txt>{p.body}</Txt>
+              <Txt style={s.label}>
+                {p.published_at ? "PUBLICADA" : "RASCUNHO"}
+              </Txt>
+              <Title>{p.title}</Title>
+              <Txt numberOfLines={3}>{p.body}</Txt>
+              <View style={s.row}>
+                <Button
+                  label="Editar"
+                  accessibilityLabel={`Editar lição ${p.title}`}
+                  secondary
+                  disabled={busy}
+                  onPress={() => {
+                    setEditing(p.id);
+                    setTitle(p.title);
+                    setBody(p.body);
+                    setActivity(p.activity);
+                    setReference(formatLessonReference(p.scripture));
+                  }}
+                />
+                <Button
+                  label={p.published_at ? "Retirar publicação" : "Publicar"}
+                  accessibilityLabel={`${p.published_at ? "Retirar publicação de" : "Publicar"} ${p.title}`}
+                  secondary
+                  disabled={busy}
+                  onPress={() =>
+                    action(() => a.setLessonPublished(p.id, !p.published_at))
+                  }
+                />
+                <Button
+                  label="Prévia"
+                  accessibilityLabel={`Prévia de ${p.title}`}
+                  secondary
+                  onPress={() =>
+                    router.push({ pathname: "/lesson", params: { id: p.id } })
+                  }
+                />
+              </View>
             </Card>
           ))}
-        <Txt>Na demonstração, planejamentos ficam nesta visita.</Txt>
       </Card>
       <Card>
         <Title>Acompanhamento individual</Title>
