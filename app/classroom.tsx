@@ -146,6 +146,17 @@ export default function Classroom() {
                     <Txt>{participationSummary(progress.attendance)}</Txt>
                     <View style={s.row}>
                       <Button
+                        label="Relatos e família"
+                        accessibilityLabel={`Ver relatos e família de ${c.name}`}
+                        secondary
+                        onPress={() =>
+                          router.push({
+                            pathname: "/student-updates",
+                            params: { childId: c.id, classId },
+                          })
+                        }
+                      />
+                      <Button
                         label="Boletim escolar"
                         accessibilityLabel={`Ver boletim escolar de ${c.name}`}
                         onPress={() =>

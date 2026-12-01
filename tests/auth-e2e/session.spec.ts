@@ -371,3 +371,104 @@ for (const outcome of ["ready", "upload-error", "finish-error"] as const) {
     expect(uploaded).toEqual(binary);
   });
 }
+
+test("SDK envia relato Kids sem SELECT/RETURNING e não busca relatos infantis para os pais", async ({
+  page,
+}) => {
+  await api(page);
+  const child = {
+    id: "00000000-0000-4000-8000-000000000002",
+    name: "Criança de teste",
+    age: 7,
+    avatar: "🌻",
+  };
+  const classId = "00000000-0000-4000-8000-000000000004";
+  let inserted = false,
+    readRequests = 0;
+  await page.route("https://auth-fixture.invalid/rest/v1/children*", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify([child]),
+    }),
+  );
+  await page.route(
+    "https://auth-fixture.invalid/rest/v1/enrollments*",
+    (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify([{ child_id: child.id, class_id: classId }]),
+      }),
+  );
+  await page.route(
+    "https://auth-fixture.invalid/rest/v1/child_day_reports*",
+    async (route) => {
+      if (route.request().method() === "POST") {
+        const body = route.request().postDataJSON();
+        expect(body).toEqual({
+          child_id: child.id,
+          guardian_id: user.id,
+          mood: null,
+          body: "Texto privado do contrato.",
+        });
+        expect(route.request().headers().prefer || "").not.toContain(
+          "return=representation",
+        );
+        expect(new URL(route.request().url()).searchParams.has("select")).toBe(
+          false,
+        );
+        inserted = true;
+        await route.fulfill({ status: 201, body: "" });
+      } else {
+        readRequests++;
+        await route.fulfill({
+          status: 403,
+          contentType: "application/json",
+          body: JSON.stringify({ message: "fixture denied read" }),
+        });
+      }
+    },
+  );
+  await page.addInitScript(
+    (value) =>
+      localStorage.setItem("sb-auth-fixture-auth-token", JSON.stringify(value)),
+    session(),
+  );
+  await page.goto("/auth");
+  await expect(
+    page.getByRole("button", { name: "Minha conta", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Modo Kids", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Contar como foi meu dia", exact: true })
+    .click();
+  await page
+    .getByLabel("Conte como foi seu dia", { exact: true })
+    .fill("Texto privado do contrato.");
+  await page
+    .getByRole("button", { name: "Enviar para os professores", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Seu relato foi enviado", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Voltar ao meu espaço", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Espaço dos adultos", exact: true })
+    .click();
+  await page.getByLabel("Senha do responsável").fill("fixture-parent-password");
+  await page
+    .getByRole("button", { name: "Acessar espaço adulto", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Escrever sobre comportamento", exact: true })
+    .click();
+  await expect(
+    page.getByLabel("Comportamento em casa", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Texto privado do contrato.", { exact: true }),
+  ).toHaveCount(0);
+  expect(inserted).toBe(true);
+  expect(readRequests).toBe(0);
+});

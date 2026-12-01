@@ -9,6 +9,7 @@ import {
 import { router, useFocusEffect } from "expo-router";
 import { formatLessonReference } from "../src/types/lessons";
 import { useApp } from "../src/context/AppContext";
+import { FamilyUpdates } from "../src/features/updates/FamilyUpdates";
 import { completionKey } from "../src/data/content";
 import { Page, Card, Title, Txt, Button, s, brand } from "../src/components/UI";
 export default function Home() {
@@ -220,6 +221,72 @@ export default function Home() {
               }
             />
           </Card>
+        )}
+        {kids && child && tab === "home" && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Contar como foi meu dia"
+            onPress={() => router.push("/my-day")}
+          >
+            <Card style={{ backgroundColor: brand.tints.blue }}>
+              <Title>Como foi seu dia?</Title>
+              <Txt>Conte aos professores como você está.</Txt>
+              <Txt style={{ color: brand.primary, fontWeight: "800" }}>
+                Contar meu dia →
+              </Txt>
+            </Card>
+          </Pressable>
+        )}
+        {a.role === "parent" && tab === "home" && (
+          <Card style={{ backgroundColor: brand.tints.purple }}>
+            <Title>Casa e escola</Title>
+            <Txt>
+              Compartilhe com os professores como {child?.name || "sua criança"}{" "}
+              está na escola e em casa.
+            </Txt>
+            <Button
+              label="Escrever sobre comportamento"
+              disabled={!child}
+              onPress={() => setTab("behavior")}
+            />
+          </Card>
+        )}
+        {a.role === "parent" && (tab === "family" || tab === "behavior") && (
+          <View accessibilityRole="tablist" style={s.row}>
+            {[
+              ["family", "Família"],
+              ["behavior", "Comportamento"],
+            ].map(([id, label]) => (
+              <Pressable
+                key={id}
+                accessibilityRole="tab"
+                accessibilityLabel={label}
+                accessibilityState={{ selected: tab === id }}
+                aria-selected={tab === id}
+                onPress={() => setTab(id)}
+                style={{
+                  minHeight: 48,
+                  paddingVertical: 12,
+                  paddingHorizontal: 16,
+                  borderRadius: 14,
+                  backgroundColor:
+                    tab === id ? brand.primary : brand.tints.purple,
+                }}
+              >
+                <Txt
+                  style={{
+                    color: tab === id ? "white" : brand.primary,
+                    fontWeight: "700",
+                  }}
+                >
+                  {label}
+                </Txt>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        {a.role === "parent" && tab === "behavior" && (
+          <FamilyUpdates key={a.selected} childId={a.selected} />
         )}
         {!!(notice || a.error) && (
           <Txt accessibilityRole="alert">{notice || a.error}</Txt>
@@ -530,7 +597,9 @@ export default function Home() {
                 justifyContent: "center",
                 borderRadius: 14,
                 backgroundColor:
-                  tab === id ? brand.tints.purple : "transparent",
+                  tab === id || (tab === "behavior" && id === "family")
+                    ? brand.tints.purple
+                    : "transparent",
               }}
             >
               <Txt style={{ fontSize: 20, lineHeight: 25 }}>{icon}</Txt>

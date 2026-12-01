@@ -14,6 +14,12 @@ function Routes() {
       <Stack.Screen name="caa" />
       <Stack.Screen name="kids-activities" />
       <Stack.Screen name="parent-gate" />
+      <Stack.Protected guard={role === "child"}>
+        <Stack.Screen name="my-day" />
+      </Stack.Protected>
+      <Stack.Protected guard={role === "teacher"}>
+        <Stack.Screen name="student-updates" />
+      </Stack.Protected>
       <Stack.Protected guard={role !== "child"}>
         <Stack.Screen name="history" />
         <Stack.Screen name="report" />
