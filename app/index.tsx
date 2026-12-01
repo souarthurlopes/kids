@@ -226,18 +226,14 @@ export default function Home() {
         )}
         {(tab === "home" || tab === "lessons") && (
           <>
-            {tab === "home" && (
+            {tab === "home" && !kids && (
               <Card
                 style={{
                   backgroundColor: brand.tints.yellow,
                   padding: width < 600 ? 16 : 24,
                 }}
               >
-                <Txt style={s.label}>
-                  {kids
-                    ? "PEQUENAS DESCOBERTAS, GRANDES CORAÇÕES"
-                    : "UMA NOVA AVENTURA A CADA DIA"}
-                </Txt>
+                <Txt style={s.label}>UMA NOVA AVENTURA A CADA DIA</Txt>
                 <Txt
                   accessibilityRole="header"
                   style={{
@@ -246,39 +242,17 @@ export default function Home() {
                     fontWeight: "800",
                   }}
                 >
-                  {kids
-                    ? "Vamos espalhar amor pelo mundo?"
-                    : "Fé que conecta. Amor que transforma."}
+                  Fé que conecta. Amor que transforma.
                 </Txt>
                 <Txt>
                   Um espaço para acolher cada criança, respeitar seu tempo e
                   descobrir o amor de Jesus.
                 </Txt>
                 <Button
-                  label={kids ? "Brincar com bondade" : "Explorar lições"}
-                  onPress={() =>
-                    kids ? router.push("/kids-activities") : setTab("lessons")
-                  }
+                  label="Explorar lições"
+                  onPress={() => setTab("lessons")}
                 />
               </Card>
-            )}
-            {kids && (
-              <View style={{ gap: 12 }}>
-                <Button
-                  label="Quero me comunicar"
-                  onPress={() => router.push("/caa")}
-                />
-                <Button
-                  label="Ver minha rotina visual"
-                  secondary
-                  onPress={() =>
-                    router.push({
-                      pathname: "/kids-activities",
-                      params: { tab: "routine" },
-                    })
-                  }
-                />
-              </View>
             )}
             <View style={[s.row, { justifyContent: "space-between" }]}>
               <Title>Lições da turma</Title>

@@ -84,11 +84,7 @@ test("CAA: duas colunas, fala, frases e cartão persistente", async ({
   ).toBeVisible();
 });
 test("Kids tem atividade, rotina e confirmação para sair", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Modo Kids", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Brincar com bondade", exact: true })
-    .click();
+  await page.goto("/kids-activities");
   await page
     .getByRole("button", { name: "Convidar para brincar", exact: true })
     .click();
@@ -106,6 +102,22 @@ test("Kids tem atividade, rotina e confirmação para sair", async ({ page }) =>
   await check.click();
   await expect(check).toBeChecked();
   await page.getByRole("button", { name: "← Voltar", exact: true }).click();
+  await page.getByRole("button", { name: "Modo Kids", exact: true }).click();
+  await expect(
+    page.getByText("Vamos espalhar amor pelo mundo?", { exact: true }),
+  ).toHaveCount(0);
+  for (const name of [
+    "Brincar com bondade",
+    "Quero me comunicar",
+    "Ver minha rotina visual",
+  ]) {
+    await expect(page.getByRole("button", { name, exact: true })).toHaveCount(
+      0,
+    );
+  }
+  await expect(
+    page.getByRole("heading", { name: "Lições da turma", exact: true }),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: "Espaço dos adultos", exact: true })
     .click();
