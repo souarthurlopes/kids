@@ -42,3 +42,57 @@ test("cabeçalho integrado e controles compactos sem cortar textos", async ({
     });
   }
 });
+
+test("atalhos e navegação mantêm alvos confortáveis com texto ampliado", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({
+    width: info.project.name === "mobile" ? 320 : 1440,
+    height: 844,
+  });
+  await page.goto("/");
+  const report = page.getByRole("button", {
+    name: "Enviar e ver boletins escolares",
+    exact: true,
+  });
+  const behavior = page.getByRole("button", {
+    name: "Escrever sobre comportamento",
+    exact: true,
+  });
+  await page.screenshot({
+    path: `test-results/buttons-home-${info.project.name}.png`,
+  });
+  const reportBox = await report.boundingBox(),
+    behaviorBox = await behavior.boundingBox();
+  expect(reportBox!.y).toBe(behaviorBox!.y);
+  expect(reportBox!.x + reportBox!.width).toBeLessThan(behaviorBox!.x);
+  await page.getByRole("button", { name: "Mais", exact: true }).click();
+  await page
+    .getByRole("switch", { name: "Texto ampliado", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Início", exact: true }).click();
+  const largeReport = await report.boundingBox(),
+    largeBehavior = await behavior.boundingBox();
+  expect(largeBehavior!.y).toBeGreaterThanOrEqual(
+    largeReport!.y + largeReport!.height,
+  );
+  for (const button of [
+    report,
+    behavior,
+    page.getByRole("button", { name: "Família", exact: true }),
+  ]) {
+    const box = await button.boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(48);
+    expect(box!.width).toBeGreaterThanOrEqual(48);
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  }
+  await behavior.click();
+  await expect(
+    page.getByLabel("Comportamento em casa", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "← Voltar", exact: true }).click();
+  await page.screenshot({
+    path: `test-results/buttons-large-${info.project.name}.png`,
+  });
+});

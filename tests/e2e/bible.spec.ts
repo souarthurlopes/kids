@@ -112,8 +112,10 @@ test("seleção de livro é acessível em tela pequena", async ({ page }) => {
   await page.getByRole("button", { name: "Lucas", exact: true }).click();
   await expect(page.getByLabel("Buscar livro")).not.toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Escolher livro da Bíblia", exact: true }),
-  ).toHaveText("Lucas");
+    page
+      .getByRole("button", { name: "Escolher livro da Bíblia", exact: true })
+      .getByText("Lucas", { exact: true }),
+  ).toBeVisible();
   await page.getByLabel("Capítulo", { exact: true }).fill("10");
   await expect(page.getByLabel("Capítulo", { exact: true })).toHaveValue("10");
   await page

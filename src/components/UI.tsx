@@ -1,4 +1,5 @@
 import React from "react";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   ScrollView,
   View,
@@ -84,8 +85,10 @@ export function Button({
   secondary = false,
   disabled = false,
   style,
+  icon,
 }: {
   label: string;
+  icon?: React.ComponentProps<typeof Ionicons>["name"];
   accessibilityLabel?: string;
   onPress: () => void;
   secondary?: boolean;
@@ -101,20 +104,34 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         {
-          minHeight: 48,
+          minHeight: 50,
+          minWidth: 0,
           maxWidth: "100%",
           borderRadius: 15,
           paddingVertical: 12,
           paddingHorizontal: 16,
           justifyContent: "center",
+          alignItems: "center",
+          flexDirection: "row",
+          gap: 8,
           backgroundColor: secondary ? brand.tints.purple : brand.primary,
           opacity: disabled ? 0.5 : pressed ? 0.75 : 1,
         },
         style,
       ]}
     >
+      {icon && (
+        <Ionicons
+          name={icon}
+          size={19}
+          color={secondary ? brand.primary : "white"}
+          accessible={false}
+          aria-hidden={true}
+        />
+      )}
       <Txt
         style={{
+          flexShrink: 1,
           fontWeight: "700",
           textAlign: "center",
           color: secondary ? brand.primary : "white",

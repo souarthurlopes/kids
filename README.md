@@ -126,3 +126,7 @@ Os testes de políticas executam PostgreSQL em memória via PGlite, com as migra
 ## Botão Voltar
 
 O cabeçalho das telas de conteúdo mantém o botão **Voltar** visível durante a rolagem, incluindo Bíblia, lições, CAA, boletins, relatos e histórico. Ele retorna à tela anterior ou ao início quando a entrada foi direta. Nas abas internas da área dos pais, retorna ao início com a rolagem no topo. No Modo Kids, voltar permanece no ambiente infantil; o acesso aos adultos continua exigindo a confirmação existente.
+
+## Organização dos botões
+
+Atalhos do início usam cards inteiros como área de toque, com ícones e descrições curtas. Boletim escolar e Casa e escola ficam lado a lado; com texto ampliado, passam a ocupar linhas próprias. Perfis têm seleção explícita e a navegação inferior usa ícones consistentes com o destino ativo. Controles da Bíblia separam livro/capítulo da ação Abrir, com áudio e troca de capítulo em pares de botões. Rótulos acessíveis, botão Voltar fixo e confirmação de adulto são preservados. Os ícones usam a dependência já existente, sem serviços adicionais.

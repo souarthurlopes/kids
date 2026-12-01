@@ -12,6 +12,12 @@ import { useApp } from "../src/context/AppContext";
 import { FamilyUpdates } from "../src/features/updates/FamilyUpdates";
 import { completionKey } from "../src/data/content";
 import { Page, Card, Title, Txt, Button, s, brand } from "../src/components/UI";
+import {
+  ActionCard,
+  ActionGrid,
+  ProfileButton,
+  DashboardNav,
+} from "../src/components/navigation/DashboardNavigation";
 export default function Home() {
   const a = useApp();
   const { width } = useWindowDimensions();
@@ -81,36 +87,26 @@ export default function Home() {
           </Txt>
         </View>
         {tab === "home" && (
-          <Pressable
-            accessibilityRole="button"
+          <ActionCard
+            horizontal
+            title="Bíblia"
+            description="Leia ou ouça a Palavra de Deus."
+            icon="book-outline"
+            tint={brand.tints.turquoise}
             accessibilityLabel="Abrir Bíblia"
             onPress={() => router.push("/bible")}
-          >
-            <Card
-              style={{
-                backgroundColor: brand.tints.turquoise,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 12,
-              }}
-            >
-              {!a.settings.quiet && (
-                <Txt style={{ fontSize: 34, lineHeight: 46 }}>📖</Txt>
-              )}
-              <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                <Title>Bíblia</Title>
-                <Txt>
-                  Leia ou ouça a Palavra de Deus. Escolha um livro e comece.
-                </Txt>
-                <Txt style={{ fontWeight: "800", color: brand.primary }}>
-                  Abrir Bíblia →
-                </Txt>
-              </View>
-            </Card>
-          </Pressable>
+          />
         )}
         {!kids && (
-          <View style={s.row}>
+          <View
+            style={{
+              flexDirection: "row",
+              padding: 4,
+              borderRadius: 16,
+              backgroundColor: "white",
+              gap: 2,
+            }}
+          >
             {(["parent", "teacher", "child"] as const)
               .filter(
                 (r) =>
@@ -119,7 +115,7 @@ export default function Home() {
                   (a.role === "parent" && r === "child"),
               )
               .map((r) => (
-                <Button
+                <ProfileButton
                   key={r}
                   label={
                     r === "parent"
@@ -128,8 +124,7 @@ export default function Home() {
                         ? "Professores"
                         : "Modo Kids"
                   }
-                  style={{ paddingHorizontal: 10 }}
-                  secondary={a.role !== r}
+                  selected={a.role === r}
                   onPress={() => {
                     a.setRole(r);
                     setTab("home");
@@ -182,9 +177,10 @@ export default function Home() {
             ))}
           </View>
         )}
-        {!kids && (
-          <View style={s.row}>
+        {!kids && (a.role === "teacher" || tab !== "home") && (
+          <View style={[s.row, { alignItems: "stretch" }]}>
             <Button
+              icon={a.role === "teacher" ? "people-outline" : "time-outline"}
               label={a.role === "teacher" ? "Ver turma" : "Histórico"}
               accessibilityLabel={
                 a.role === "teacher"
@@ -200,6 +196,7 @@ export default function Home() {
             {a.role === "teacher" && (
               <Button
                 label="Planejar aula"
+                icon="create-outline"
                 accessibilityLabel="Planejamento e observações"
                 style={{ flex: 1, minWidth: 120 }}
                 onPress={() => router.push("/teacher")}
@@ -208,14 +205,13 @@ export default function Home() {
           </View>
         )}
         {a.role === "parent" && (tab === "home" || tab === "family") && (
-          <Card style={{ backgroundColor: brand.tints.blue }}>
-            <Title>Boletim escolar</Title>
-            <Txt>
-              Compartilhe o boletim recebido da escola de{" "}
-              {child?.name || "sua criança"} com os professores do Power Kids.
-            </Txt>
-            <Button
-              label="Enviar e ver boletins escolares"
+          <ActionGrid>
+            <ActionCard
+              title="Boletim escolar"
+              description="Envie o PDF ou a foto da escola."
+              icon="document-text-outline"
+              tint={brand.tints.blue}
+              accessibilityLabel="Enviar e ver boletins escolares"
               disabled={!child}
               onPress={() =>
                 router.push({
@@ -224,36 +220,35 @@ export default function Home() {
                 })
               }
             />
-          </Card>
-        )}
-        {kids && child && tab === "home" && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Contar como foi meu dia"
-            onPress={() => router.push("/my-day")}
-          >
-            <Card style={{ backgroundColor: brand.tints.blue }}>
-              <Title>Como foi seu dia?</Title>
-              <Txt>Conte aos professores como você está.</Txt>
-              <Txt style={{ color: brand.primary, fontWeight: "800" }}>
-                Contar meu dia →
-              </Txt>
-            </Card>
-          </Pressable>
-        )}
-        {a.role === "parent" && tab === "home" && (
-          <Card style={{ backgroundColor: brand.tints.purple }}>
-            <Title>Casa e escola</Title>
-            <Txt>
-              Compartilhe com os professores como {child?.name || "sua criança"}{" "}
-              está na escola e em casa.
-            </Txt>
-            <Button
-              label="Escrever sobre comportamento"
+            <ActionCard
+              title="Casa e escola"
+              description="Conte como sua criança está."
+              icon="heart-outline"
+              tint={brand.tints.purple}
+              accessibilityLabel="Escrever sobre comportamento"
               disabled={!child}
               onPress={() => setTab("behavior")}
             />
-          </Card>
+          </ActionGrid>
+        )}
+        {a.role === "parent" && tab === "home" && (
+          <Button
+            label="Histórico e participação"
+            icon="time-outline"
+            secondary
+            onPress={() => router.push("/history")}
+          />
+        )}
+        {kids && child && tab === "home" && (
+          <ActionCard
+            horizontal
+            title="Como foi seu dia?"
+            description="Conte aos professores como você está."
+            icon="happy-outline"
+            tint={brand.tints.blue}
+            accessibilityLabel="Contar como foi meu dia"
+            onPress={() => router.push("/my-day")}
+          />
         )}
         {a.role === "parent" && (tab === "family" || tab === "behavior") && (
           <View accessibilityRole="tablist" style={s.row}>
@@ -298,32 +293,15 @@ export default function Home() {
         {(tab === "home" || tab === "lessons") && (
           <>
             {tab === "home" && !kids && (
-              <Card
-                style={{
-                  backgroundColor: brand.tints.yellow,
-                  padding: width < 600 ? 16 : 24,
-                }}
-              >
-                <Txt style={s.label}>UMA NOVA AVENTURA A CADA DIA</Txt>
-                <Txt
-                  accessibilityRole="header"
-                  style={{
-                    fontSize: width < 600 ? 23 : 28,
-                    lineHeight: width < 600 ? 31 : 37,
-                    fontWeight: "800",
-                  }}
-                >
-                  Fé que conecta. Amor que transforma.
-                </Txt>
-                <Txt>
-                  Um espaço para acolher cada criança, respeitar seu tempo e
-                  descobrir o amor de Jesus.
-                </Txt>
-                <Button
-                  label="Explorar lições"
-                  onPress={() => setTab("lessons")}
-                />
-              </Card>
+              <ActionCard
+                horizontal
+                title="Descobertas da turma"
+                description="Acompanhe as lições publicadas pelos professores."
+                icon="sparkles-outline"
+                tint={brand.tints.yellow}
+                accessibilityLabel="Explorar lições"
+                onPress={() => setTab("lessons")}
+              />
             )}
             <View style={[s.row, { justifyContent: "space-between" }]}>
               <Title>Lições da turma</Title>
@@ -431,20 +409,15 @@ export default function Home() {
               ))}
             </View>
             {!kids && (
-              <View style={{ gap: 12 }}>
-                <Card style={{ backgroundColor: brand.tints.turquoise }}>
-                  <Title>Cada voz tem seu jeito</Title>
-                  <Txt>
-                    Cartões para comunicar desejos, sentimentos e necessidades.
-                    Em casa e na aula.
-                  </Txt>
-                  <Button
-                    label="Abrir comunicação CAA"
-                    secondary
-                    onPress={() => router.push("/caa")}
-                  />
-                </Card>
-              </View>
+              <ActionCard
+                horizontal
+                title="Comunicação CAA"
+                description="Cartões para expressar sentimentos e necessidades."
+                icon="chatbubbles-outline"
+                tint={brand.tints.turquoise}
+                accessibilityLabel="Abrir comunicação CAA"
+                onPress={() => router.push("/caa")}
+              />
             )}
           </>
         )}
@@ -563,54 +536,17 @@ export default function Home() {
         </Txt>
       </Page>
       {!kids && (
-        <View
-          style={{
-            flexDirection: "row",
-            backgroundColor: brand.background,
-            borderTopWidth: 0,
-            padding: 4,
-          }}
-        >
-          {[
-            ["Início", "home", "⌂"],
-            ["Lições", "lessons", "📖"],
-            [
-              a.role === "teacher" ? "Turma" : "Família",
-              a.role === "teacher" ? "tracking" : "family",
-              "♡",
-            ],
-            ["CAA", "caa", "💬"],
-            ["Mais", "more", "☷"],
-          ].map(([label, id, icon]) => (
-            <Pressable
-              key={id}
-              accessibilityRole="button"
-              accessibilityLabel={label}
-              onPress={() =>
-                id === "caa"
-                  ? router.push("/caa")
-                  : id === "tracking"
-                    ? router.push("/classroom")
-                    : setTab(id)
-              }
-              style={{
-                flex: 1,
-                minWidth: 0,
-                minHeight: 60,
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: 14,
-                backgroundColor:
-                  tab === id || (tab === "behavior" && id === "family")
-                    ? brand.tints.purple
-                    : "transparent",
-              }}
-            >
-              <Txt style={{ fontSize: 20, lineHeight: 25 }}>{icon}</Txt>
-              <Txt style={{ fontSize: 11, fontWeight: "700" }}>{label}</Txt>
-            </Pressable>
-          ))}
-        </View>
+        <DashboardNav
+          tab={tab}
+          teacher={a.role === "teacher"}
+          onSelect={(id) =>
+            id === "caa"
+              ? router.push("/caa")
+              : id === "tracking"
+                ? router.push("/classroom")
+                : setTab(id)
+          }
+        />
       )}
     </View>
   );

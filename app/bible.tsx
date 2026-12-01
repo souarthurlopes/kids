@@ -115,30 +115,38 @@ export default function Bible() {
         {bibleEdition.name} • {bibleEdition.language}
       </Txt>
       <Card>
-        <View style={s.row}>
-          <Button
-            label={selectedBook.name}
-            accessibilityLabel="Escolher livro da Bíblia"
-            secondary
-            onPress={() => {
-              setQuery("");
-              setBooksOpen(true);
-            }}
-          />
-          <TextInput
-            accessibilityLabel="Capítulo"
-            keyboardType="number-pad"
-            value={chapter}
-            onChangeText={setChapter}
-            maxLength={3}
-            style={[s.input, { width: 85 }]}
-          />
-          <Button
-            label="Abrir capítulo"
-            disabled={busy}
-            onPress={openChapter}
-          />
+        <View style={[s.row, { alignItems: "flex-end" }]}>
+          <View style={{ flex: 1, minWidth: 120, gap: 6 }}>
+            <Txt style={s.label}>LIVRO</Txt>
+            <Button
+              label={selectedBook.name}
+              accessibilityLabel="Escolher livro da Bíblia"
+              secondary
+              icon="chevron-down"
+              onPress={() => {
+                setQuery("");
+                setBooksOpen(true);
+              }}
+            />
+          </View>
+          <View style={{ width: 86, gap: 6 }}>
+            <Txt style={s.label}>CAPÍTULO</Txt>
+            <TextInput
+              accessibilityLabel="Capítulo"
+              keyboardType="number-pad"
+              value={chapter}
+              onChangeText={setChapter}
+              maxLength={3}
+              style={[s.input, { textAlign: "center", height: 50 }]}
+            />
+          </View>
         </View>
+        <Button
+          label="Abrir capítulo"
+          icon="arrow-forward"
+          disabled={busy}
+          onPress={openChapter}
+        />
         <Txt style={s.muted}>
           Escolha um livro e um capítulo. O texto bíblico mantém a redação da
           tradução indicada.
@@ -173,8 +181,22 @@ export default function Bible() {
               </Txt>
             )}
             <View style={s.row}>
-              <Button label="Ouvir passagem" secondary onPress={speak} />
-              <Button label="Parar leitura" secondary onPress={stop} />
+              <Button
+                label="Ouvir"
+                accessibilityLabel="Ouvir passagem"
+                icon="volume-high-outline"
+                secondary
+                style={{ flex: 1 }}
+                onPress={speak}
+              />
+              <Button
+                label="Parar"
+                accessibilityLabel="Parar leitura"
+                icon="stop-outline"
+                secondary
+                style={{ flex: 1 }}
+                onPress={stop}
+              />
               {selection.verseStart !== undefined && (
                 <Button
                   label="Ler capítulo completo"
@@ -208,7 +230,10 @@ export default function Bible() {
           </Card>
           <View style={s.row}>
             <Button
-              label="Capítulo anterior"
+              label="Anterior"
+              accessibilityLabel="Capítulo anterior"
+              icon="chevron-back"
+              style={{ flex: 1 }}
               secondary
               disabled={busy || selection.chapter <= 1}
               onPress={() => {
@@ -223,7 +248,10 @@ export default function Bible() {
               }}
             />
             <Button
-              label="Próximo capítulo"
+              label="Próximo"
+              accessibilityLabel="Próximo capítulo"
+              icon="chevron-forward"
+              style={{ flex: 1 }}
               secondary
               disabled={
                 busy ||
