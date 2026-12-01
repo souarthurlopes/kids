@@ -4,6 +4,7 @@ import React, {
   useEffect,
   useState,
   useCallback,
+  useRef,
 } from "react";
 import {
   LessonPlan,
@@ -13,6 +14,7 @@ import {
   publishedForChild,
   normalizePlan,
 } from "../types/lessons";
+import { readKidsLock, saveKidsLock } from "../features/kids/kidsLock";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Child, Role, initialChildren, completionKey } from "../data/content";
 import { supabase, requireProfile } from "../services/supabase";
@@ -66,7 +68,7 @@ type State = {
   error: string;
   attendance: Attendance[];
   observations: Observation[];
-  setRole: (r: Role) => void;
+  setRole: (r: Role) => Promise<void>;
   setSelected: (s: string) => void;
   updateSettings: (s: Partial<Settings>) => void;
   complete: (s: string) => Promise<void>;
@@ -112,11 +114,29 @@ export function AppProvider({
     demo,
   );
   const settings = { ...defaults, ...prefs[selected] };
+  const activeAccount = useRef<string | null>(null);
   useEffect(() => {
-    AsyncStorage.getItem("powerkids-demo-v1")
-      .then((v) => {
-        if (v) {
-          const d = JSON.parse(v);
+    async function restore() {
+      try {
+        const lock = supabase ? await readKidsLock() : null;
+        if (lock) {
+          // Never mount adult routes while restoring a real Kids session.
+          setDemo(false);
+          changeRole("child");
+          setChildren([]);
+          setSelected(lock.childId);
+          try {
+            await loadAccount();
+          } catch {
+            setError(
+              "Não foi possível restaurar o Modo Kids. Confira a conexão e tente novamente.",
+            );
+          }
+          return;
+        }
+        const raw = await AsyncStorage.getItem("powerkids-demo-v1");
+        if (raw) {
+          const d = JSON.parse(raw);
           setChildren(d.children || initialChildren);
           setDone(d.done || []);
           setPrefs(d.preferences || {});
@@ -124,9 +144,13 @@ export function AppProvider({
           setObservations(d.observations || []);
           setLessonPlans((d.lessonPlans || []).map(normalizePlan));
         }
-      })
-      .catch(() => setError("Não foi possível restaurar a demonstração."))
-      .finally(() => setReady(true));
+      } catch {
+        setError("Não foi possível restaurar os dados deste aparelho.");
+      } finally {
+        setReady(true);
+      }
+    }
+    void restore();
   }, []);
   useEffect(() => {
     if (ready && demo)
@@ -151,14 +175,26 @@ export function AppProvider({
     ready,
     demo,
   ]);
-  function setRole(r: Role) {
-    if (role === "child" && r !== "child") return;
+  async function setRole(r: Role) {
+    if (role === "child" && r !== "child")
+      throw Error("A troca para adultos não está disponível no Modo Kids.");
     if (
       !demo &&
       r !== accountRole &&
       !(accountRole === "parent" && r === "child")
     )
-      return;
+      throw Error("Perfil não autorizado para esta conta.");
+    if (!demo && r === "child") {
+      if (
+        !activeAccount.current ||
+        !selected ||
+        !children.some((c) => c.id === selected)
+      )
+        throw Error(
+          "Selecione uma criança cadastrada antes de abrir o Modo Kids.",
+        );
+      await saveKidsLock(activeAccount.current, selected);
+    }
     changeRole(r);
   }
   async function loadAccount() {
@@ -168,6 +204,8 @@ export function AppProvider({
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) throw Error("Entre em sua conta.");
+    const lock = await readKidsLock();
+    const locked = lock?.userId === user.id;
     const [p, c, d, f, a, o, plans, memberships, groups] = await Promise.all([
       requireProfile(user.id),
       supabase.from("children").select("*"),
@@ -181,12 +219,19 @@ export function AppProvider({
     ]);
     for (const result of [c, d, f, a, o, plans, memberships, groups])
       if (result.error) throw Error(result.error.message);
+    activeAccount.current = user.id;
     setDemo(false);
-    changeRole(p.role);
+    changeRole(locked ? "child" : p.role);
     setAccountRole(p.role);
     setName(p.name);
     setChildren(c.data || []);
-    setSelected(c.data?.[0]?.id || "");
+    setSelected(
+      locked
+        ? c.data?.some((child) => child.id === lock!.childId)
+          ? lock!.childId
+          : ""
+        : c.data?.[0]?.id || "",
+    );
     setDone((d.data || []).map((v) => completionKey(v.child_id, v.lesson_id)));
     setPrefs(
       Object.fromEntries((f.data || []).map((v) => [v.child_id, v.settings])),
@@ -199,6 +244,7 @@ export function AppProvider({
   }
   function enterDemo() {
     if (role === "child") return;
+    activeAccount.current = null;
     setDemo(true);
     changeRole("parent");
     setAccountRole("parent");
@@ -221,21 +267,12 @@ export function AppProvider({
     enterDemo();
   }
   async function unlockAdult(password: string) {
-    if (demo) {
-      if (password !== "12") throw Error("Tente novamente. Quanto é 7 + 5?");
-    } else {
-      if (!supabase) throw Error("Serviço indisponível.");
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user?.email) throw Error("Entre novamente.");
-      const { error } = await supabase.auth.signInWithPassword({
-        email: user.email,
-        password,
-      });
-      if (error) throw Error("Senha não confirmada.");
-    }
-    changeRole(demo ? "parent" : accountRole);
+    if (!demo || role !== "child")
+      throw Error(
+        "A troca para adultos está disponível somente na demonstração.",
+      );
+    if (password !== "12") throw Error("Tente novamente. Quanto é 7 + 5?");
+    changeRole("parent");
   }
   async function complete(id: string) {
     if (!selected) throw Error("Selecione uma criança.");

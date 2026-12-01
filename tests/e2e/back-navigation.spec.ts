@@ -1,3 +1,4 @@
+import { selectProfile } from "./helpers";
 import { test, expect, Page } from "@playwright/test";
 
 async function scrollPageToEnd(page: Page) {
@@ -115,7 +116,7 @@ test("Comportamento, boletim e CAA têm volta visível mesmo depois de rolar", a
     .click();
   await scrollPageToEnd(page);
   await expect(
-    page.getByRole("button", { name: "Modo Kids", exact: true }),
+    page.getByRole("button", { name: "Trocar perfil", exact: true }),
   ).toBeVisible();
 });
 test("Voltar funciona em entrada direta e preserva o Modo Kids", async ({
@@ -124,7 +125,7 @@ test("Voltar funciona em entrada direta e preserva o Modo Kids", async ({
   await page.goto("/history");
   await page.getByRole("button", { name: "← Voltar", exact: true }).click();
   await expect(page).toHaveURL("http://127.0.0.1:3000/");
-  await page.getByRole("button", { name: "Modo Kids", exact: true }).click();
+  await selectProfile(page, "Modo Kids");
   await page
     .getByRole("button", { name: "Contar como foi meu dia", exact: true })
     .click();

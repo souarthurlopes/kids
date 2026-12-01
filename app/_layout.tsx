@@ -1,11 +1,28 @@
 import React from "react";
+import { ActivityIndicator, Text, View } from "react-native";
 import { brand } from "../src/theme/brand";
 import { Stack, usePathname } from "expo-router";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { authTheme } from "../src/features/auth/theme";
 import { AppProvider, useApp } from "../src/context/AppContext";
 function Routes() {
-  const { role } = useApp();
+  const { role, demo, ready } = useApp();
+  if (!ready)
+    return (
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          gap: 12,
+        }}
+      >
+        <ActivityIndicator color={brand.primary} />
+        <Text accessibilityLiveRegion="polite" style={{ color: brand.ink }}>
+          Abrindo seu espaço…
+        </Text>
+      </View>
+    );
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
@@ -13,7 +30,9 @@ function Routes() {
       <Stack.Screen name="bible" />
       <Stack.Screen name="caa" />
       <Stack.Screen name="kids-activities" />
-      <Stack.Screen name="parent-gate" />
+      <Stack.Protected guard={demo && role === "child"}>
+        <Stack.Screen name="parent-gate" />
+      </Stack.Protected>
       <Stack.Protected guard={role === "child"}>
         <Stack.Screen name="my-day" />
       </Stack.Protected>

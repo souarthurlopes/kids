@@ -1,3 +1,4 @@
+import { selectProfile } from "./helpers";
 import { test, expect } from "@playwright/test";
 test("cabeçalho integrado e controles compactos sem cortar textos", async ({
   page,
@@ -14,9 +15,7 @@ test("cabeçalho integrado e controles compactos sem cortar textos", async ({
     expect(Math.abs(l!.y + l!.height / 2 - e!.y - e!.height / 2)).toBeLessThan(
       4,
     );
-    await page
-      .getByRole("button", { name: "Professores", exact: true })
-      .click();
+    await selectProfile(page, "Professores");
     const greeting = await page
       .getByRole("heading", { name: "Olá, Mariana! ☀️", exact: true })
       .boundingBox();
@@ -59,6 +58,7 @@ test("atalhos e navegação mantêm alvos confortáveis com texto ampliado", asy
     name: "Escrever sobre comportamento",
     exact: true,
   });
+  await expect(report).toBeVisible();
   await page.screenshot({
     path: `test-results/buttons-home-${info.project.name}.png`,
   });
@@ -94,5 +94,57 @@ test("atalhos e navegação mantêm alvos confortáveis com texto ampliado", asy
   await page.getByRole("button", { name: "← Voltar", exact: true }).click();
   await page.screenshot({
     path: `test-results/buttons-large-${info.project.name}.png`,
+  });
+});
+
+test("perfis ficam no cabeçalho, o menu fecha por teclado e a criança selecionada tem contexto próprio", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({
+    width: info.project.name === "mobile" ? 320 : 1440,
+    height: 844,
+  });
+  await page.goto("/");
+  const trigger = page.getByRole("button", {
+    name: "Trocar perfil",
+    exact: true,
+  });
+  await expect(trigger).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Professores", exact: true }),
+  ).toHaveCount(0);
+  await trigger.click();
+  await expect(
+    page.getByRole("heading", { name: "Seu espaço", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Pais", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({
+    path: `test-results/profile-menu-${info.project.name}.png`,
+  });
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("heading", { name: "Seu espaço", exact: true }),
+  ).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await page
+    .getByRole("button", { name: "Selecionar Noah", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Selecionar Noah", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByText("0 lições concluídas de Noah", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Abrir Bíblia", exact: true }),
+  ).toBeInViewport();
+  await expect(
+    page.getByRole("button", { name: "Início", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({
+    path: `test-results/parent-modern-${info.project.name}.png`,
   });
 });

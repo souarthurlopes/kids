@@ -16,9 +16,10 @@ import { Page, Card, Title, Txt, Button, s, brand } from "../src/components/UI";
 import {
   ActionCard,
   ActionGrid,
-  ProfileButton,
   DashboardNav,
 } from "../src/components/navigation/DashboardNavigation";
+import { ProfileMenu } from "../src/components/navigation/ProfileMenu";
+import { ParentHome, ChildSwitcher } from "../src/features/home/ParentHome";
 export default function Home() {
   const a = useApp();
   const { width } = useWindowDimensions();
@@ -41,6 +42,7 @@ export default function Home() {
   );
   const child = a.children.find((c) => c.id === a.selected);
   const kids = a.role === "child";
+  const parentHome = a.role === "parent" && tab === "home";
   const lessons =
     a.role === "teacher"
       ? a.lessonPlans.filter((p) => !!p.published_at)
@@ -55,39 +57,68 @@ export default function Home() {
         back={tab !== "home"}
         onBack={() => setTab("home")}
         headerRight={
-          tab === "home" ? (
-            <Button
-              label={kids ? "Adultos" : a.demo ? "Entrar" : "Conta"}
-              accessibilityLabel={
-                kids ? "Espaço dos adultos" : a.demo ? "Entrar" : "Minha conta"
-              }
-              secondary
-              style={{ paddingHorizontal: 12 }}
-              onPress={() => router.push(kids ? "/parent-gate" : "/auth")}
-            />
+          tab === "home" && (!kids || a.demo) ? (
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+            >
+              {!kids && (
+                <ProfileMenu
+                  onSelect={async (r) => {
+                    await a.setRole(r);
+                    setTab("home");
+                  }}
+                />
+              )}
+              <Button
+                label={kids ? "Adultos" : a.demo ? "Entrar" : "Conta"}
+                accessibilityLabel={
+                  kids
+                    ? "Espaço dos adultos"
+                    : a.demo
+                      ? "Entrar"
+                      : "Minha conta"
+                }
+                secondary
+                style={{ paddingHorizontal: 12 }}
+                onPress={() => router.push(kids ? "/parent-gate" : "/auth")}
+              />
+            </View>
           ) : undefined
         }
       >
-        <Txt style={s.label}>
-          {kids
-            ? "MEU UNIVERSO DE DESCOBERTAS"
-            : a.role === "teacher"
-              ? "ESPAÇO DO PROFESSOR"
-              : "CUIDAR, APRENDER E CRESCER"}
-        </Txt>
+        {!parentHome && (
+          <Txt style={s.label}>
+            {kids
+              ? "MEU UNIVERSO DE DESCOBERTAS"
+              : a.role === "teacher"
+                ? "ESPAÇO DO PROFESSOR"
+                : "CUIDAR, APRENDER E CRESCER"}
+          </Txt>
+        )}
         <View style={{ gap: 4, minWidth: 0, width: "100%" }}>
           <Title>
             {kids
               ? `Olá, ${child?.name || "pequeno explorador"}! ☀️`
-              : `Olá, ${a.name.split(" ")[0]}! ☀️`}
+              : parentHome
+                ? `Olá, ${a.name.split(" ")[0]}.`
+                : `Olá, ${a.name.split(" ")[0]}! ☀️`}
           </Title>
           <Txt style={{ fontSize: 16, lineHeight: 24, color: brand.muted }}>
             {kids
               ? "Seu jeito de aprender faz parte da nossa aventura."
-              : "Que bom ter você aqui. Vamos crescer em amor hoje?"}
+              : parentHome
+                ? "Seu espaço de acompanhamento."
+                : "Que bom ter você aqui. Vamos crescer em amor hoje?"}
           </Txt>
         </View>
-        {tab === "home" && (
+        {parentHome && (
+          <ParentHome
+            onFamily={() => setTab("family")}
+            onBehavior={() => setTab("behavior")}
+            onLessons={() => setTab("lessons")}
+          />
+        )}
+        {tab === "home" && !parentHome && (
           <ActionCard
             horizontal
             title="Bíblia"
@@ -98,85 +129,8 @@ export default function Home() {
             onPress={() => router.push("/bible")}
           />
         )}
-        {!kids && (
-          <View
-            style={{
-              flexDirection: "row",
-              padding: 4,
-              borderRadius: 16,
-              backgroundColor: "white",
-              gap: 2,
-            }}
-          >
-            {(["parent", "teacher", "child"] as const)
-              .filter(
-                (r) =>
-                  a.demo ||
-                  r === a.role ||
-                  (a.role === "parent" && r === "child"),
-              )
-              .map((r) => (
-                <ProfileButton
-                  key={r}
-                  label={
-                    r === "parent"
-                      ? "Pais"
-                      : r === "teacher"
-                        ? "Professores"
-                        : "Modo Kids"
-                  }
-                  selected={a.role === r}
-                  onPress={() => {
-                    a.setRole(r);
-                    setTab("home");
-                  }}
-                />
-              ))}
-          </View>
-        )}
-        {a.role === "parent" && (
-          <View style={s.row}>
-            {a.children.map((c) => (
-              <Pressable
-                key={c.id}
-                accessibilityRole="button"
-                accessibilityLabel={`Selecionar ${c.name}`}
-                onPress={() => a.setSelected(c.id)}
-                style={{
-                  minHeight: 52,
-                  flexBasis: "45%",
-                  backgroundColor:
-                    c.id === a.selected ? brand.tints.purple : "white",
-                  borderRadius: 18,
-                  padding: 10,
-                  maxWidth: "100%",
-                  flexGrow: 1,
-                  borderWidth: 0,
-                }}
-              >
-                <View
-                  style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
-                >
-                  <Txt style={{ fontSize: 20, lineHeight: 28 }}>{c.avatar}</Txt>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Txt
-                      style={{
-                        fontSize: 14,
-                        lineHeight: 20,
-                        fontWeight: "800",
-                      }}
-                    >
-                      {c.name}
-                    </Txt>
-                    <Txt style={{ fontSize: 12, lineHeight: 18 }}>
-                      {c.age} anos
-                    </Txt>
-                  </View>
-                  {a.selected === c.id && <Txt style={{ fontSize: 14 }}>✓</Txt>}
-                </View>
-              </Pressable>
-            ))}
-          </View>
+        {a.role === "parent" && !parentHome && (
+          <ChildSwitcher onAdd={() => setTab("family")} />
         )}
         {!kids && (a.role === "teacher" || tab !== "home") && (
           <View style={[s.row, { alignItems: "stretch" }]}>
@@ -205,7 +159,7 @@ export default function Home() {
             )}
           </View>
         )}
-        {a.role === "parent" && (tab === "home" || tab === "family") && (
+        {a.role === "parent" && tab === "family" && (
           <ActionGrid>
             <ActionCard
               title="Boletim escolar"
@@ -231,14 +185,6 @@ export default function Home() {
               onPress={() => setTab("behavior")}
             />
           </ActionGrid>
-        )}
-        {a.role === "parent" && tab === "home" && (
-          <Button
-            label="Histórico e participação"
-            icon="time-outline"
-            secondary
-            onPress={() => router.push("/history")}
-          />
         )}
         {kids && child && tab === "home" && (
           <ActionCard
@@ -291,7 +237,7 @@ export default function Home() {
         {!!(notice || a.error) && (
           <Txt accessibilityRole="alert">{notice || a.error}</Txt>
         )}
-        {(tab === "home" || tab === "lessons") && (
+        {!parentHome && (tab === "home" || tab === "lessons") && (
           <>
             {tab === "home" && !kids && (
               <ActionCard

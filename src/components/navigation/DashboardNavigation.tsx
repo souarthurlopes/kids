@@ -16,6 +16,8 @@ export function ActionCard({
   onPress,
   disabled = false,
   horizontal = false,
+  neutral = false,
+  featured = false,
 }: {
   title: string;
   description: string;
@@ -25,6 +27,8 @@ export function ActionCard({
   onPress: () => void;
   disabled?: boolean;
   horizontal?: boolean;
+  neutral?: boolean;
+  featured?: boolean;
 }) {
   const { settings } = useApp();
   return (
@@ -40,7 +44,13 @@ export function ActionCard({
         minWidth: 0,
         padding: 16,
         borderRadius: 20,
-        backgroundColor: settings.contrast ? "white" : tint,
+        backgroundColor: settings.contrast
+          ? "white"
+          : featured
+            ? "#433051"
+            : neutral
+              ? "white"
+              : tint,
         borderWidth: settings.contrast ? 2 : 0,
         borderColor: "black",
         opacity: disabled ? 0.5 : pressed ? 0.72 : 1,
@@ -63,13 +73,20 @@ export function ActionCard({
             borderRadius: 13,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: settings.contrast ? "white" : "#FFFFFFB3",
+            backgroundColor:
+              featured && !settings.contrast
+                ? "#574160"
+                : neutral
+                  ? tint
+                  : "#FFFFFFB3",
           }}
         >
           <Ionicons
             name={icon}
             size={23}
-            color={brand.primary}
+            color={
+              featured && !settings.contrast ? brand.yellow : brand.primary
+            }
             accessible={false}
             aria-hidden={true}
           />
@@ -88,14 +105,21 @@ export function ActionCard({
         <Txt
           accessibilityRole="header"
           style={{
-            fontSize: horizontal ? 23 : 18,
-            lineHeight: horizontal ? 30 : 25,
+            fontSize: featured ? 22 : horizontal ? 23 : 18,
+            lineHeight: featured ? 29 : horizontal ? 30 : 25,
+            color: featured && !settings.contrast ? "white" : brand.ink,
             fontWeight: "800",
           }}
         >
           {title}
         </Txt>
-        <Txt style={{ fontSize: 13, lineHeight: 19, color: brand.muted }}>
+        <Txt
+          style={{
+            fontSize: 13,
+            lineHeight: 19,
+            color: featured && !settings.contrast ? "#EFE4F5" : brand.muted,
+          }}
+        >
           {description}
         </Txt>
       </View>
@@ -103,7 +127,7 @@ export function ActionCard({
         <Ionicons
           name="chevron-forward"
           size={21}
-          color={brand.primary}
+          color={featured && !settings.contrast ? "white" : brand.primary}
           accessible={false}
           aria-hidden={true}
         />
@@ -127,49 +151,6 @@ export function ActionGrid({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function ProfileButton({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flex: 1,
-        minWidth: 0,
-        minHeight: 48,
-        paddingHorizontal: 6,
-        paddingVertical: 10,
-        justifyContent: "center",
-        alignItems: "center",
-        borderRadius: 12,
-        backgroundColor: selected ? brand.primary : "transparent",
-        opacity: pressed ? 0.75 : 1,
-      })}
-    >
-      <Txt
-        style={{
-          fontSize: 13,
-          lineHeight: 20,
-          fontWeight: "700",
-          textAlign: "center",
-          color: selected ? "white" : brand.muted,
-        }}
-      >
-        {label}
-      </Txt>
-    </Pressable>
-  );
-}
-
 export function DashboardNav({
   tab,
   teacher,
@@ -179,6 +160,7 @@ export function DashboardNav({
   teacher: boolean;
   onSelect: (id: string) => void;
 }) {
+  const { settings } = useApp();
   const items: { label: string; id: string; icon: IconName }[] = [
     { label: "Início", id: "home", icon: "home-outline" },
     { label: "Lições", id: "lessons", icon: "book-outline" },
@@ -195,10 +177,10 @@ export function DashboardNav({
       accessibilityLabel="Navegação principal"
       style={{
         width: "100%",
-        maxWidth: 700,
+        maxWidth: 760,
         alignSelf: "center",
         paddingHorizontal: 10,
-        paddingTop: 6,
+        paddingTop: 8,
         paddingBottom: 8,
         backgroundColor: brand.background,
       }}
@@ -207,8 +189,10 @@ export function DashboardNav({
         style={{
           flexDirection: "row",
           backgroundColor: "white",
-          borderRadius: 22,
-          padding: 4,
+          borderRadius: 24,
+          padding: 5,
+          borderWidth: settings.contrast ? 2 : 0,
+          borderColor: "black",
           gap: 2,
         }}
       >
@@ -221,27 +205,38 @@ export function DashboardNav({
               accessibilityRole="button"
               accessibilityLabel={label}
               accessibilityState={{ selected }}
+              aria-pressed={selected}
               onPress={() => onSelect(id)}
               style={({ pressed }) => ({
                 flex: 1,
                 minWidth: 0,
-                minHeight: 60,
+                minHeight: 62,
                 paddingVertical: 8,
                 alignItems: "center",
                 justifyContent: "center",
-                gap: 3,
+                gap: 4,
                 borderRadius: 18,
-                backgroundColor: selected ? brand.tints.purple : "transparent",
                 opacity: pressed ? 0.65 : 1,
               })}
             >
-              <Ionicons
-                name={icon}
-                size={22}
-                color={selected ? brand.primary : brand.muted}
-                accessible={false}
-                aria-hidden={true}
-              />
+              <View
+                style={{
+                  minWidth: 42,
+                  height: 30,
+                  borderRadius: 12,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: selected ? brand.primary : "transparent",
+                }}
+              >
+                <Ionicons
+                  name={icon}
+                  size={22}
+                  color={selected ? "white" : brand.muted}
+                  accessible={false}
+                  aria-hidden={true}
+                />
+              </View>
               <Txt
                 style={{
                   fontSize: 11,

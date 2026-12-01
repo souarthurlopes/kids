@@ -374,6 +374,7 @@ for (const outcome of ["ready", "upload-error", "finish-error"] as const) {
 
 test("SDK envia relato Kids sem SELECT/RETURNING e não busca relatos infantis para os pais", async ({
   page,
+  browser,
 }) => {
   await api(page);
   const child = {
@@ -437,6 +438,9 @@ test("SDK envia relato Kids sem SELECT/RETURNING e não busca relatos infantis p
   await expect(
     page.getByRole("button", { name: "Minha conta", exact: true }),
   ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Trocar perfil", exact: true })
+    .click();
   await page.getByRole("button", { name: "Modo Kids", exact: true }).click();
   await page
     .getByRole("button", { name: "Contar como foi meu dia", exact: true })
@@ -453,22 +457,187 @@ test("SDK envia relato Kids sem SELECT/RETURNING e não busca relatos infantis p
   await page
     .getByRole("button", { name: "Voltar ao meu espaço", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Espaço dos adultos", exact: true })
-    .click();
-  await page.getByLabel("Senha do responsável").fill("fixture-parent-password");
-  await page
-    .getByRole("button", { name: "Acessar espaço adulto", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Escrever sobre comportamento", exact: true })
-    .click();
   await expect(
-    page.getByLabel("Comportamento em casa", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Texto privado do contrato.", { exact: true }),
+    page.getByRole("button", { name: "Espaço dos adultos", exact: true }),
   ).toHaveCount(0);
+  // A separate browser context represents the responsible adult on another device.
+  // Do not remove the Kids marker or exercise a real Kids -> adult transition.
+  const adultContext = await browser.newContext();
+  try {
+    const adultPage = await adultContext.newPage();
+    await api(adultPage);
+    await adultPage.route(
+      "https://auth-fixture.invalid/rest/v1/children*",
+      (route) =>
+        route.fulfill({
+          contentType: "application/json",
+          body: JSON.stringify([child]),
+        }),
+    );
+    await adultPage.route(
+      "https://auth-fixture.invalid/rest/v1/child_day_reports*",
+      (route) => {
+        readRequests++;
+        return route.fulfill({ status: 403, body: "fixture denied read" });
+      },
+    );
+    await adultPage.addInitScript(
+      (value) =>
+        localStorage.setItem(
+          "sb-auth-fixture-auth-token",
+          JSON.stringify(value),
+        ),
+      session(),
+    );
+    await adultPage.goto("/auth");
+    await expect(
+      adultPage.getByRole("button", { name: "Minha conta", exact: true }),
+    ).toBeVisible();
+    await adultPage
+      .getByRole("button", {
+        name: "Escrever sobre comportamento",
+        exact: true,
+      })
+      .click();
+    await expect(
+      adultPage.getByLabel("Comportamento em casa", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      adultPage.getByText("Texto privado do contrato.", { exact: true }),
+    ).toHaveCount(0);
+  } finally {
+    await adultContext.close();
+  }
   expect(inserted).toBe(true);
   expect(readRequests).toBe(0);
+});
+
+const kidsChild = {
+  id: "00000000-0000-4000-8000-000000000002",
+  name: "Criança de teste",
+  age: 7,
+  avatar: "🌻",
+};
+async function childFixture(page: Page) {
+  await page.route("https://auth-fixture.invalid/rest/v1/children*", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify([kidsChild]),
+    }),
+  );
+}
+
+test("Kids real não oferece troca para adultos, bloqueia rotas adultas e permanece infantil ao recarregar", async ({
+  page,
+}) => {
+  await api(page);
+  await childFixture(page);
+  await email(page);
+  await page
+    .getByLabel("Senha", { exact: true })
+    .fill("password-for-contract-test");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Minha conta", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Trocar perfil", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Professores", exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Modo Kids", exact: true }).click();
+  await expect(
+    page.getByText("MEU UNIVERSO DE DESCOBERTAS", { exact: true }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("powerkids.kids-mode.v1")!),
+    ),
+  ).toEqual({ userId: user.id, childId: kidsChild.id });
+  for (const path of [
+    "/",
+    "/parent-gate",
+    "/auth",
+    "/history",
+    "/classroom",
+    "/report",
+  ]) {
+    await page.goto(path);
+    await expect(
+      page.getByText("MEU UNIVERSO DE DESCOBERTAS", { exact: true }),
+    ).toBeVisible();
+    await expect(page).toHaveURL("http://127.0.0.1:3001/");
+    for (const name of [
+      "Espaço dos adultos",
+      "Trocar perfil",
+      "Minha conta",
+      "Acessar espaço adulto",
+    ]) {
+      await expect(page.getByRole("button", { name, exact: true })).toHaveCount(
+        0,
+      );
+    }
+  }
+  await page.reload();
+  await expect(
+    page.getByRole("heading", {
+      name: "Olá, Criança de teste! ☀️",
+      exact: true,
+    }),
+  ).toBeVisible();
+});
+
+test("Kids persistido não revela a área adulta quando a sessão não pode ser validada", async ({
+  page,
+}) => {
+  const calls = await api(page, false, true);
+  await page.addInitScript(
+    ({ value, child }) => {
+      localStorage.setItem("sb-auth-fixture-auth-token", JSON.stringify(value));
+      localStorage.setItem(
+        "powerkids.kids-mode.v1",
+        JSON.stringify({ userId: value.user.id, childId: child.id }),
+      );
+    },
+    { value: session(), child: kidsChild },
+  );
+  await page.goto("/parent-gate");
+  await expect(page.getByRole("alert")).toContainText(
+    "Não foi possível restaurar o Modo Kids.",
+  );
+  await expect(
+    page.getByRole("button", { name: "Espaço dos adultos", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Trocar perfil", exact: true }),
+  ).toHaveCount(0);
+  expect(calls.some((c) => c.path === "/rest/v1/profiles")).toBe(false);
+});
+
+test("persistência do Kids pertence à conta que entrou no modo infantil", async ({
+  page,
+}) => {
+  await api(page);
+  await childFixture(page);
+  await page.addInitScript((value) => {
+    localStorage.setItem("sb-auth-fixture-auth-token", JSON.stringify(value));
+    localStorage.setItem(
+      "powerkids.kids-mode.v1",
+      JSON.stringify({
+        userId: "00000000-0000-4000-8000-000000000099",
+        childId: "other-child",
+      }),
+    );
+  }, session());
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Minha conta", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: "Enviar e ver boletins escolares",
+      exact: true,
+    }),
+  ).toBeVisible();
 });

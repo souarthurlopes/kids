@@ -1,3 +1,4 @@
+import { selectProfile } from "./helpers";
 import { test, expect } from "@playwright/test";
 test("sem lições prontas e Bíblia em destaque na página inicial", async ({
   page,
@@ -22,7 +23,7 @@ test("rascunho não aparece; publicar, editar e retirar publicação refletem na
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Professores", exact: true }).click();
+  await selectProfile(page, "Professores");
   await page
     .getByRole("button", { name: "Planejamento e observações", exact: true })
     .click();
@@ -39,14 +40,14 @@ test("rascunho não aparece; publicar, editar e retirar publicação refletem na
     page.getByRole("heading", { name: "Minha nova lição", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "← Voltar", exact: true }).click();
-  await page.getByRole("button", { name: "Pais", exact: true }).click();
+  await selectProfile(page, "Pais");
   await expect(
     page.getByRole("button", {
       name: "Abrir lição Minha nova lição",
       exact: true,
     }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Professores", exact: true }).click();
+  await selectProfile(page, "Professores");
   await page
     .getByRole("button", { name: "Planejamento e observações", exact: true })
     .click();
@@ -67,7 +68,7 @@ test("rascunho não aparece; publicar, editar e retirar publicação refletem na
     page.getByRole("heading", { name: "Minha lição revisada", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "← Voltar", exact: true }).click();
-  await page.getByRole("button", { name: "Modo Kids", exact: true }).click();
+  await selectProfile(page, "Modo Kids");
   await page
     .getByRole("button", {
       name: "Abrir lição Minha lição revisada",
@@ -82,7 +83,7 @@ test("rascunho não aparece; publicar, editar e retirar publicação refletem na
     page.getByText("Texto de teste criado pelo professor.", { exact: true }),
   ).toBeVisible();
   await page.goto("/");
-  await page.getByRole("button", { name: "Professores", exact: true }).click();
+  await selectProfile(page, "Professores");
   await page
     .getByRole("button", { name: "Planejamento e observações", exact: true })
     .click();
@@ -94,7 +95,7 @@ test("rascunho não aparece; publicar, editar e retirar publicação refletem na
     .click();
   await expect(page.getByText("RASCUNHO", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "← Voltar", exact: true }).click();
-  await page.getByRole("button", { name: "Pais", exact: true }).click();
+  await selectProfile(page, "Pais");
   await expect(
     page.getByRole("button", {
       name: "Abrir lição Minha lição revisada",

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { TextInput } from "react-native";
-import { router } from "expo-router";
+import { router, Redirect } from "expo-router";
 import { useApp } from "../src/context/AppContext";
 import { Page, Card, Txt, Button, s } from "../src/components/UI";
 export default function Gate() {
@@ -8,17 +8,15 @@ export default function Gate() {
   const [value, setValue] = useState(""),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false);
+  if (!a.demo || a.role !== "child") return <Redirect href="/" />;
   return (
     <Page title="Espaço dos adultos">
       <Card>
         <Txt>
-          {a.demo
-            ? "Demonstração: peça a um adulto para responder. Quanto é 7 + 5?"
-            : "Responsável, confirme sua senha."}
+          Demonstração: peça a um adulto para responder. Quanto é 7 + 5?
         </Txt>
         <TextInput
-          accessibilityLabel={a.demo ? "Resposta" : "Senha do responsável"}
-          secureTextEntry={!a.demo}
+          accessibilityLabel="Resposta"
           value={value}
           onChangeText={setValue}
           style={s.input}

@@ -1,3 +1,4 @@
+import { selectProfile } from "./helpers";
 import { test, expect, Page } from "@playwright/test";
 async function adult(page: Page) {
   await page
@@ -9,7 +10,7 @@ async function adult(page: Page) {
     .click();
 }
 async function teacherUpdates(page: Page, name = "Lia") {
-  await page.getByRole("button", { name: "Professores", exact: true }).click();
+  await selectProfile(page, "Professores");
   await page
     .getByRole("button", { name: "Acompanhamento de turma", exact: true })
     .click();
@@ -26,7 +27,7 @@ test("relato do Kids é enviado sem histórico infantil, fica ausente dos pais e
   if (info.project.name === "mobile")
     await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Modo Kids", exact: true }).click();
+  await selectProfile(page, "Modo Kids");
   await page
     .getByRole("button", { name: "Contar como foi meu dia", exact: true })
     .click();
@@ -157,7 +158,7 @@ test("sentimento sem texto funciona; vazio é validado e o responsável pode rem
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Modo Kids", exact: true }).click();
+  await selectProfile(page, "Modo Kids");
   await page
     .getByRole("button", { name: "Contar como foi meu dia", exact: true })
     .click();

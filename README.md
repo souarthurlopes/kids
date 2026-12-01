@@ -22,7 +22,7 @@ Logo original JPEG 1280 × 720 em `assets/brand/power-kids-original.jpeg`, extra
 - Dashboards por perfil, seleção de criança e navegação inferior adaptável.
 - Lições criadas pelos professores: rascunho, edição, publicação por turma, atividade, referência bíblica opcional e conclusão por criança. Nenhuma lição pronta é carregada.
 - CAA: 21 cartões iniciais, frase, voz, velocidades, vozes em português disponíveis, cartões e categorias personalizados persistentes.
-- Kids: jogo de bondade sem pontuação, rotina visual e confirmação de adulto para sair.
+- Kids: jogo de bondade sem pontuação e rotina visual; retorno a adultos disponível somente na demonstração.
 - Família: consentimento no cadastro de criança, avatar, progresso e envio do boletim escolar em PDF/foto.
 - Professor: turmas autorizadas, planejamento, lista de alunos com progresso, boletins, observações e presença por data; responsável consulta o histórico.
 - Acessibilidade: texto ampliado, alto contraste, redução de estímulos e alvos de toque de pelo menos 48 px nos botões.
@@ -40,7 +40,7 @@ O trigger só cria responsáveis. Instituições, perfis de professores, turmas 
 
 Contas reais, e-mail, recuperação, RLS entre instituições e sincronização dependem de um Supabase configurado e ainda precisam de testes de integração. Mensagens e notificações reais não foram implementadas. A publicação em contas reais exige a migração `002_publish_lessons.sql` e as matrículas autorizadas na turma. Voz audível e vozes instaladas precisam de verificação no dispositivo; o teste automatizado apenas intercepta a chamada de fala.
 
-Bundles JavaScript/Hermes de Android e iOS foram exportados; os aplicativos nativos ainda não foram compilados ou testados em aparelhos. Não há PIN seguro na demonstração: usa desafio simples e recarregar volta ao adulto sem dados reais. Na conta real, sair do Kids pede senha do responsável. Isso não substitui controle do dispositivo. Sessões usam AsyncStorage: avaliar armazenamento seguro antes de produção nativa.
+Bundles JavaScript/Hermes de Android e iOS foram exportados; os aplicativos nativos ainda não foram compilados ou testados em aparelhos. Não há PIN seguro na demonstração: usa desafio simples e recarregar volta ao adulto sem dados reais. Na conta real, o Modo Kids não oferece troca para adultos; a rota anterior de senha do responsável foi desativada nesse modo. Isso não substitui controle do dispositivo. Sessões usam AsyncStorage: avaliar armazenamento seguro antes de produção nativa.
 
 Antes de trabalhar com crianças reais: política de privacidade, retenção, revogação, exportação/exclusão, autorização institucional e atendimento ao titular. Consentimento registrado é uma base técnica, não uma declaração de conformidade LGPD. Não há telemetria de negócio, publicidade, ranking ou chat infantil.
 
@@ -125,12 +125,28 @@ Os testes de políticas executam PostgreSQL em memória via PGlite, com as migra
 
 ## Botão Voltar
 
-O cabeçalho das telas de conteúdo mantém o botão **Voltar** visível durante a rolagem, incluindo Bíblia, lições, CAA, boletins, relatos e histórico. Ele retorna à tela anterior ou ao início quando a entrada foi direta. Nas abas internas da área dos pais, retorna ao início com a rolagem no topo. No Modo Kids, voltar permanece no ambiente infantil; o acesso aos adultos continua exigindo a confirmação existente.
+O cabeçalho das telas de conteúdo mantém o botão **Voltar** visível durante a rolagem, incluindo Bíblia, lições, CAA, boletins, relatos e histórico. Ele retorna à tela anterior ou ao início quando a entrada foi direta. Nas abas internas da área dos pais, retorna ao início com a rolagem no topo. No Modo Kids, voltar permanece no ambiente infantil; o retorno a adultos existe apenas na demonstração, com confirmação.
 
 ## Organização dos botões
 
-Atalhos do início usam cards inteiros como área de toque, com ícones e descrições curtas. Boletim escolar e Casa e escola ficam lado a lado; com texto ampliado, passam a ocupar linhas próprias. Perfis têm seleção explícita e a navegação inferior usa ícones consistentes com o destino ativo. Controles da Bíblia separam livro/capítulo da ação Abrir, com áudio e troca de capítulo em pares de botões. Rótulos acessíveis, botão Voltar fixo e confirmação de adulto são preservados. Os ícones usam a dependência já existente, sem serviços adicionais.
+Atalhos do início usam cards inteiros como área de toque, com ícones e descrições curtas. Boletim escolar e Casa e escola ficam lado a lado; com texto ampliado, passam a ocupar linhas próprias. Perfis têm seleção explícita e a navegação inferior usa ícones consistentes com o destino ativo. Controles da Bíblia separam livro/capítulo da ação Abrir, com áudio e troca de capítulo em pares de botões. Rótulos acessíveis e botão Voltar fixo são preservados; a confirmação de adulto existe somente no demo. Os ícones usam a dependência já existente, sem serviços adicionais.
 
 ## Voz natural na CAA e na Bíblia
 
 Integração ElevenLabs preparada via Edge Function autenticada do Supabase, com seleção por criança na área adulta, cache temporário, cancelamento e retorno à voz do aparelho em falhas. Ainda não foi ativada: conta/chave, vozes brasileiras, publicação da função e migração `005_voice_quota.sql` dependem de configuração. A demonstração mantém a voz do aparelho. Guia completo e limites em [docs/voice.md](docs/voice.md). Nenhuma chave secreta deve ser colocada em variáveis `EXPO_PUBLIC_*`.
+
+## Início dos pais e navegação
+
+O Início destaca a criança acompanhada, a Bíblia e os acessos ao boletim e ao comportamento. Os demais registros ficam em linhas de ação; lições mostram a publicação mais recente e o progresso real da criança, com **Ver todas** para abrir a lista completa. Nenhum progresso ou conteúdo fictício adicional é criado pelo layout. Cores de categoria aparecem principalmente nos ícones; a Bíblia recebe o destaque principal.
+
+A troca de perfil saiu do conteúdo do Início: abra o ícone **Trocar perfil**, junto de Entrar/Conta no cabeçalho. O menu mostra somente os perfis já permitidos pela sessão. No Modo Kids de demonstração, existe **Adultos**, com o desafio de confirmação. Em contas reais, esse acesso não aparece e a rota é bloqueada. O menu aceita fechamento por Escape/voltar e a navegação inferior identifica a aba ativa. A escolha de criança continua disponível no início e nas abas de acompanhamento, sem alterar registros ou permissões.
+
+## Kids: retorno a adultos somente no demo
+
+O botão Adultos, a rota `/parent-gate` e a operação `unlockAdult` ficam restritos ao Modo Kids da demonstração. Em contas reais, nem senha do responsável abre esse caminho. As rotas de conta, boletins, histórico e turmas continuam fora da navegação infantil.
+
+Ao abrir o Kids com uma conta real, o app grava primeiro `powerkids.kids-mode.v1`, contendo somente ID da conta e ID da criança. Ao recarregar, aguarda a restauração antes de montar as rotas; o marcador é aplicado somente à mesma conta validada pelo Supabase. Se a validação falhar, mantém o ambiente infantil com aviso, sem abrir a área adulta. A escolha fica vinculada ao aparelho/armazenamento atual. O menu avisa que a entrada real não tem troca para adultos.
+
+Esse mecanismo controla a navegação do Modo Kids delegado que já existia: **não cria autenticação infantil independente nem muda os privilégios da sessão do responsável no backend**. Limpar/alterar o armazenamento ou trocar a sessão por meios externos não equivale a uma conta infantil protegida. Para isolamento de conta real contra manipulação do cliente, será necessário um modelo próprio de identidade infantil com autorização no servidor. Nenhuma conta, credencial ou política RLS foi alterada nesta etapa.
+
+Os testes de contrato usam um Supabase fictício interceptado para verificar a ausência de troca em conta real, bloqueio por URL, persistência após recarregar, falha de validação e separação entre contas. O demo mantém o desafio de adulto nos testes normais. Não substituem teste no Supabase configurado e em dispositivos nativos.

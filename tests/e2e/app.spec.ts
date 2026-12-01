@@ -1,4 +1,4 @@
-import { publishDemoLesson } from "./helpers";
+import { publishDemoLesson, selectProfile } from "./helpers";
 import { test, expect } from "@playwright/test";
 test("logo original carrega e saudação cabe em telas pequenas", async ({
   page,
@@ -17,9 +17,7 @@ test("logo original carrega e saudação cabe em telas pequenas", async ({
         return !!image && image.complete && image.naturalWidth === 1280;
       }),
     ).toBe(true);
-    await page
-      .getByRole("button", { name: "Professores", exact: true })
-      .click();
+    await selectProfile(page, "Professores");
     const greeting = page.getByText(
       "Que bom ter você aqui. Vamos crescer em amor hoje?",
       { exact: true },
@@ -102,7 +100,7 @@ test("Kids tem atividade, rotina e confirmação para sair", async ({ page }) =>
   await check.click();
   await expect(check).toBeChecked();
   await page.getByRole("button", { name: "← Voltar", exact: true }).click();
-  await page.getByRole("button", { name: "Modo Kids", exact: true }).click();
+  await selectProfile(page, "Modo Kids");
   await expect(
     page.getByText("Vamos espalhar amor pelo mundo?", { exact: true }),
   ).toHaveCount(0);
@@ -126,14 +124,14 @@ test("Kids tem atividade, rotina e confirmação para sair", async ({ page }) =>
     .getByRole("button", { name: "Acessar espaço adulto", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Professores", exact: true }),
+    page.getByRole("button", { name: "Trocar perfil", exact: true }),
   ).toBeVisible();
 });
 test("presença e observação chegam ao histórico do responsável", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Professores", exact: true }).click();
+  await selectProfile(page, "Professores");
   await page
     .getByRole("button", { name: "Acompanhamento de turma", exact: true })
     .click();
@@ -155,7 +153,7 @@ test("presença e observação chegam ao histórico do responsável", async ({
   await expect(page.getByText(/• Participou/)).toBeVisible();
   await page.getByRole("button", { name: "← Voltar", exact: true }).click();
   await page.getByRole("button", { name: "← Voltar", exact: true }).click();
-  await page.getByRole("button", { name: "Pais", exact: true }).click();
+  await selectProfile(page, "Pais");
   await page
     .getByRole("button", { name: "Histórico e participação", exact: true })
     .click();

@@ -8,7 +8,7 @@ export async function publishDemoLesson(
   } = {},
 ) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Professores", exact: true }).click();
+  await selectProfile(page, "Professores");
   await page
     .getByRole("button", { name: "Planejamento e observações", exact: true })
     .click();
@@ -25,5 +25,20 @@ export async function publishDemoLesson(
     page.getByRole("heading", { name: title, exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "← Voltar", exact: true }).click();
-  await page.getByRole("button", { name: "Pais", exact: true }).click();
+  await selectProfile(page, "Pais");
+}
+
+export async function selectProfile(
+  page: Page,
+  label: "Pais" | "Professores" | "Modo Kids",
+) {
+  const trigger = page.getByRole("button", {
+    name: "Trocar perfil",
+    exact: true,
+  });
+  const back = page.getByRole("button", { name: "← Voltar", exact: true });
+  await expect(trigger.or(back).first()).toBeVisible();
+  if (await back.count()) await back.click();
+  await trigger.click();
+  await page.getByRole("button", { name: label, exact: true }).click();
 }

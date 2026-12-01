@@ -1,3 +1,4 @@
+import { selectProfile } from "./helpers";
 import { test, expect, Page } from "@playwright/test";
 import fs from "node:fs/promises";
 
@@ -100,7 +101,7 @@ test("pais enviam foto escolar, baixam o original e o professor da turma consult
     }),
   ).toBeVisible();
   await page.getByRole("button", { name: "← Voltar", exact: true }).click();
-  await page.getByRole("button", { name: "Professores", exact: true }).click();
+  await selectProfile(page, "Professores");
   await expect(page.getByRole("button", { name: /^Selecionar / })).toHaveCount(
     0,
   );
