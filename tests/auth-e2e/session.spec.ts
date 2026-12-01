@@ -189,3 +189,185 @@ test("sessão local rejeitada pelo servidor não abre uma conta", async ({
   await expect(page).toHaveURL("http://127.0.0.1:3001/auth");
   expect(calls.some((c) => c.path === "/rest/v1/profiles")).toBe(false);
 });
+
+for (const outcome of ["ready", "upload-error", "finish-error"] as const) {
+  test(`SDK de boletim escolar: ${outcome} com resposta de contrato`, async ({
+    page,
+  }) => {
+    await api(page);
+    const child = {
+      id: "00000000-0000-4000-8000-000000000002",
+      name: "Criança de teste",
+      age: 7,
+      avatar: "🌻",
+    };
+    const binary = Buffer.from("%PDF-1.4\nContract fixture only\n%%EOF");
+    const records: Record<string, unknown>[] = [];
+    let uploaded: Buffer | null = null;
+    let signedFor = 0;
+    await page.route(
+      "https://auth-fixture.invalid/rest/v1/children*",
+      (route) =>
+        route.fulfill({
+          contentType: "application/json",
+          body: JSON.stringify([child]),
+        }),
+    );
+    await page.route(
+      "https://auth-fixture.invalid/rest/v1/school_reports*",
+      async (route) => {
+        const method = route.request().method();
+        let body: unknown = records;
+        let status = 200;
+        if (method === "POST") {
+          const input = route.request().postDataJSON();
+          expect(input.guardian_id).toBe(user.id);
+          expect(input.child_id).toBe(child.id);
+          const id = "00000000-0000-4000-8000-000000000003";
+          const row = {
+            ...input,
+            id,
+            object_path: `${user.id}/${child.id}/${id}.pdf`,
+            status: "pending",
+            created_at: new Date().toISOString(),
+          };
+          records.push(row);
+          body = row;
+        } else if (method === "PATCH") {
+          if (outcome === "finish-error") {
+            status = 500;
+            body = { message: "fixture finalization failure" };
+          } else {
+            records[0].status = "ready";
+            body = { id: records[0].id };
+          }
+        } else if (method === "DELETE") {
+          records.length = 0;
+          body = [];
+        }
+        await route.fulfill({
+          status,
+          contentType: "application/json",
+          body: JSON.stringify(body),
+        });
+      },
+    );
+    await page.route(
+      "https://auth-fixture.invalid/storage/v1/**",
+      async (route) => {
+        const request = route.request();
+        const url = new URL(request.url());
+        if (
+          request.method() === "POST" &&
+          url.pathname.includes("/object/sign/")
+        ) {
+          signedFor = request.postDataJSON().expiresIn;
+          await route.fulfill({
+            contentType: "application/json",
+            body: JSON.stringify({
+              signedURL:
+                url.pathname.replace("/storage/v1", "") + "?token=fixture-only",
+            }),
+          });
+        } else if (request.method() === "POST") {
+          uploaded = request.postDataBuffer();
+          await route.fulfill({
+            status: outcome === "upload-error" ? 400 : 200,
+            contentType: "application/json",
+            body: JSON.stringify(
+              outcome === "upload-error"
+                ? {
+                    message: "fixture upload failure",
+                    error: "Bad Request",
+                    statusCode: "400",
+                  }
+                : { Key: "school-reports/fixture" },
+            ),
+          });
+        } else if (request.method() === "GET")
+          await route.fulfill({ contentType: "application/pdf", body: binary });
+        else
+          await route.fulfill({ contentType: "application/json", body: "[]" });
+      },
+    );
+    await page.addInitScript(
+      (value) =>
+        localStorage.setItem(
+          "sb-auth-fixture-auth-token",
+          JSON.stringify(value),
+        ),
+      session(),
+    );
+    await page.goto("/auth");
+    await expect(
+      page.getByRole("button", { name: "Minha conta", exact: true }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", {
+        name: "Enviar e ver boletins escolares",
+        exact: true,
+      })
+      .click();
+    await page
+      .getByLabel("Período escolar", { exact: true })
+      .fill("Contrato escolar");
+    const chooser = page.waitForEvent("filechooser");
+    await page
+      .getByRole("button", { name: "Selecionar PDF ou foto", exact: true })
+      .click();
+    await (
+      await chooser
+    ).setFiles({
+      name: "original.pdf",
+      mimeType: "application/pdf",
+      buffer: binary,
+    });
+    await page
+      .getByRole("button", { name: "Enviar boletim", exact: true })
+      .click();
+    if (outcome === "ready") {
+      await expect(
+        page.getByText("Boletim enviado para os professores autorizados.", {
+          exact: true,
+        }),
+      ).toBeVisible();
+      expect(records[0].status).toBe("ready");
+      const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        page
+          .getByRole("button", {
+            name: "Baixar boletim Contrato escolar",
+            exact: true,
+          })
+          .click(),
+      ]);
+      expect(download.suggestedFilename()).toBe("original.pdf");
+      expect(signedFor).toBe(60);
+    } else if (outcome === "upload-error") {
+      await expect(page.getByRole("alert")).toContainText(
+        "Não foi possível acessar os boletins.",
+      );
+      await expect(
+        page.getByText("Nenhum boletim escolar enviado para esta criança.", {
+          exact: true,
+        }),
+      ).toBeVisible();
+      expect(records).toHaveLength(0);
+    } else {
+      await expect(
+        page.getByText(
+          "Envio pendente. Remova este registro e tente enviar o arquivo novamente.",
+          { exact: true },
+        ),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", {
+          name: "Ver boletim Contrato escolar",
+          exact: true,
+        }),
+      ).toBeDisabled();
+      expect(records[0].status).toBe("pending");
+    }
+    expect(uploaded).toEqual(binary);
+  });
+}

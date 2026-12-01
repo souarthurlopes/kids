@@ -1,13 +1,14 @@
 import { useWindowDimensions } from "react-native";
 import React from "react";
 import { ScrollView, View } from "react-native";
-import { router } from "expo-router";
+import { router, Redirect } from "expo-router";
 import { useApp } from "../src/context/AppContext";
 import { ChildHistory } from "../src/components/ChildHistory";
 import { Button, Title, Txt, s, palette } from "../src/components/UI";
 export default function History() {
   const { width } = useWindowDimensions();
   const a = useApp();
+  if (a.role === "teacher") return <Redirect href="/classroom" />;
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"

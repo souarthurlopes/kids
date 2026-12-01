@@ -33,7 +33,10 @@ export default function Home() {
   );
   const child = a.children.find((c) => c.id === a.selected);
   const kids = a.role === "child";
-  const lessons = a.publishedLessons;
+  const lessons =
+    a.role === "teacher"
+      ? a.lessonPlans.filter((p) => !!p.published_at)
+      : a.publishedLessons;
   const completed = lessons.filter((l) =>
     a.done.includes(completionKey(a.selected, l.id)),
   ).length;
@@ -130,7 +133,7 @@ export default function Home() {
               ))}
           </View>
         )}
-        {!kids && (
+        {a.role === "parent" && (
           <View style={s.row}>
             {a.children.map((c) => (
               <Pressable
@@ -177,11 +180,17 @@ export default function Home() {
         {!kids && (
           <View style={s.row}>
             <Button
-              label="Histórico"
-              accessibilityLabel="Histórico e participação"
+              label={a.role === "teacher" ? "Ver turma" : "Histórico"}
+              accessibilityLabel={
+                a.role === "teacher"
+                  ? "Acompanhamento de turma"
+                  : "Histórico e participação"
+              }
               style={{ flex: 1, minWidth: 120 }}
               secondary
-              onPress={() => router.push("/history")}
+              onPress={() =>
+                router.push(a.role === "teacher" ? "/classroom" : "/history")
+              }
             />
             {a.role === "teacher" && (
               <Button
@@ -192,6 +201,25 @@ export default function Home() {
               />
             )}
           </View>
+        )}
+        {a.role === "parent" && (tab === "home" || tab === "family") && (
+          <Card style={{ backgroundColor: brand.tints.blue }}>
+            <Title>Boletim escolar</Title>
+            <Txt>
+              Compartilhe o boletim recebido da escola de{" "}
+              {child?.name || "sua criança"} com os professores do Power Kids.
+            </Txt>
+            <Button
+              label="Enviar e ver boletins escolares"
+              disabled={!child}
+              onPress={() =>
+                router.push({
+                  pathname: "/report",
+                  params: { childId: a.selected },
+                })
+              }
+            />
+          </Card>
         )}
         {!!(notice || a.error) && (
           <Txt accessibilityRole="alert">{notice || a.error}</Txt>
@@ -277,7 +305,9 @@ export default function Home() {
                 />
               )}
               <Txt style={s.muted}>
-                {completed} lições concluídas de {child?.name || "sua criança"}
+                {a.role === "teacher"
+                  ? "Publicações das suas turmas"
+                  : `${completed} lições concluídas de ${child?.name || "sua criança"}`}
               </Txt>
             </View>
             {!lessons.length && (
@@ -286,7 +316,9 @@ export default function Home() {
                 <Txt>
                   {kids
                     ? "Seu professor vai compartilhar as lições da turma aqui."
-                    : `As lições aparecerão aqui quando forem publicadas para a turma de ${child?.name || "sua criança"}.`}
+                    : a.role === "teacher"
+                      ? "Crie e publique uma lição para suas turmas."
+                      : `As lições aparecerão aqui quando forem publicadas para a turma de ${child?.name || "sua criança"}.`}
                 </Txt>
                 {a.role === "teacher" && (
                   <Button
@@ -367,28 +399,11 @@ export default function Home() {
                     onPress={() => router.push("/caa")}
                   />
                 </Card>
-                <Card style={{ backgroundColor: brand.tints.purple }}>
-                  <Title>O potinho da gratidão</Title>
-                  <Txt>
-                    Separem um potinho. Cada pessoa conta ou desenha algo pelo
-                    qual é grata. Guardem os papéis e conversem com carinho.
-                  </Txt>
-                  <Button
-                    label={
-                      a.done.includes(completionKey(a.selected, "family"))
-                        ? "✓ Momento registrado"
-                        : "Registrar nosso momento"
-                    }
-                    onPress={() =>
-                      a.complete("family").catch((e) => setNotice(e.message))
-                    }
-                  />
-                </Card>
               </View>
             )}
           </>
         )}
-        {tab === "family" && (
+        {tab === "family" && a.role === "parent" && (
           <Card>
             <Title>Minha família</Title>
             {a.children.map((c) => (
@@ -514,7 +529,11 @@ export default function Home() {
           {[
             ["Início", "home", "⌂"],
             ["Lições", "lessons", "📖"],
-            ["Família", "family", "♡"],
+            [
+              a.role === "teacher" ? "Turma" : "Família",
+              a.role === "teacher" ? "tracking" : "family",
+              "♡",
+            ],
             ["CAA", "caa", "💬"],
             ["Mais", "more", "☷"],
           ].map(([label, id, icon]) => (
@@ -522,7 +541,13 @@ export default function Home() {
               key={id}
               accessibilityRole="button"
               accessibilityLabel={label}
-              onPress={() => (id === "caa" ? router.push("/caa") : setTab(id))}
+              onPress={() =>
+                id === "caa"
+                  ? router.push("/caa")
+                  : id === "tracking"
+                    ? router.push("/classroom")
+                    : setTab(id)
+              }
               style={{
                 flex: 1,
                 minWidth: 0,

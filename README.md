@@ -23,8 +23,8 @@ Logo original JPEG 1280 × 720 em `assets/brand/power-kids-original.jpeg`, extra
 - Lições criadas pelos professores: rascunho, edição, publicação por turma, atividade, referência bíblica opcional e conclusão por criança. Nenhuma lição pronta é carregada.
 - CAA: 21 cartões iniciais, frase, voz, velocidades, vozes em português disponíveis, cartões e categorias personalizados persistentes.
 - Kids: jogo de bondade sem pontuação, rotina visual e confirmação de adulto para sair.
-- Família: consentimento no cadastro de criança, avatar, progresso e desafio familiar.
-- Professor: turmas autorizadas, planejamento, observações e presença por data; responsável consulta o histórico.
+- Família: consentimento no cadastro de criança, avatar, progresso e envio do boletim escolar em PDF/foto.
+- Professor: turmas autorizadas, planejamento, lista de alunos com progresso, boletins, observações e presença por data; responsável consulta o histórico.
 - Acessibilidade: texto ampliado, alto contraste, redução de estímulos e alvos de toque de pelo menos 48 px nos botões.
 - Formulários de login, cadastro de responsável, recuperação e troca de senha, integrados ao Supabase quando configurado.
 
@@ -32,7 +32,7 @@ Logo original JPEG 1280 × 720 em `assets/brand/power-kids-original.jpeg`, extra
 
 Copie `.env.example` para `.env` e informe URL e chave pública anon do seu projeto. Nunca use `service_role` no aplicativo. Configure as URLs de recuperação Web `/reset-password` e `powerkids://reset-password` no Supabase. Recuperação PKCE deve abrir no navegador/dispositivo que fez a solicitação. SMTP e confirmação de e-mail exigem configuração do projeto.
 
-**Projeto novo:** execute `supabase/migrations/001_initial.sql` e depois `supabase/migrations/002_publish_lessons.sql`. **Banco anterior:** não execute essa migração como atualização; compare o esquema antes. Não foi aplicada nenhuma migração remota nesta entrega.
+**Projeto novo:** execute `supabase/migrations/001_initial.sql`, depois `supabase/migrations/002_publish_lessons.sql` e `supabase/migrations/003_school_reports.sql`. **Banco anterior:** não execute essa migração como atualização; compare o esquema antes. Não foi aplicada nenhuma migração remota nesta entrega.
 
 O trigger só cria responsáveis. Instituições, perfis de professores, turmas e matrículas são provisionados administrativamente com autorização do responsável; não há tela administrativa. Professores só leem crianças de turmas e instituições autorizadas. Presença exige matrícula composta; responsáveis leem seus próprios filhos. RLS de perfil não permite alterar função pelo cliente.
 
@@ -90,3 +90,21 @@ A rota `/auth` tem composição original com Bíblia, jardim e família, logo in
 Apple/Google permanecem ocultos porque não possuem integração configurada. Sem Supabase, o envio dos formulários é desabilitado e a demonstração continua disponível. Os links legais dependem de `EXPO_PUBLIC_TERMS_URL` e `EXPO_PUBLIC_PRIVACY_URL` com documentos HTTPS aprovados; enquanto ausentes, a tela informa publicação pendente. Nenhum serviço externo ou documento legal foi simulado.
 
 `npm run test:auth` testa o SDK em um export isolado com respostas de contrato interceptadas; não equivale a uma integração com contas reais. A entrada `/` continua preservando o modo de demonstração.
+
+## Boletim escolar e acompanhamento de turma
+
+**Pais:** selecione o filho e abra **Enviar e ver boletins escolares**, no Início ou em Família. Informe o período (ex.: 1º bimestre de 2026), a escola opcional e escolha um PDF, JPG ou PNG de até 10 MB. O arquivo é o boletim original recebido da escola: o app não gera notas, não extrai disciplinas por OCR e não transforma progresso bíblico em boletim escolar. Ver arquivo abre a foto ou PDF; Baixar original preserva o formato e os bytes recebidos. A remoção pelo responsável pede confirmação.
+
+**Professores:** abra **Ver turma** ou a aba **Turma**. A lista mostra alunos matriculados, progresso das lições do ministério e participação, com busca por nome. **Boletim escolar** abre os documentos enviados pelo responsável daquele aluno. **Registrar acompanhamento** abre observações e presença. Os nomes deixaram de ser botões de seleção no início e no planejamento. Professores consultam e baixam o boletim, mas não enviam nem removem documentos dos responsáveis.
+
+**Demonstração:** documentos ficam apenas neste navegador (IndexedDB `powerkids-school-reports-v1`) ou na área privada do app nativo. Professores demo do mesmo dispositivo veem o arquivo; outros aparelhos não recebem o envio. O aviso aparece antes do formulário. Nenhum boletim é gerado ou carregado ficticiamente pelo produto. Registros e arquivos demo ficam separados dos reais.
+
+**Contas reais:** aplique `supabase/migrations/003_school_reports.sql` após as migrações existentes. Ela cria os metadados `school_reports`, o bucket privado `school-reports`, limite de 10 MB, formatos permitidos e políticas RLS. O responsável escreve apenas para seus filhos; professores leem documentos concluídos de crianças com matrícula autorizada pelas políticas existentes. O caminho do arquivo é gerado pelo banco e não pode ser escolhido pelo cliente. A finalização exige objeto existente. Envios incompletos ficam pendentes e visíveis somente ao responsável para remoção/reenvio.
+
+Arquivos são acessados com autorização e URLs assinadas de 60 segundos, nunca links públicos permanentes. O envio compartilha o boletim com os professores autorizados da criança; isso é informado no formulário. Remover apaga primeiro o arquivo e depois os metadados. Antes de implementar exclusão de conta/criança, inclua também a limpeza dos arquivos do Storage; essa rotina administrativa ainda não existe. Atualize os documentos de privacidade e retenção antes do uso com documentos reais.
+
+No Web, PDFs abrem no leitor do navegador e imagens aparecem dentro do app; downloads preservam o arquivo original. No nativo, fotos aparecem no app e PDFs usam as opções/leitor do aparelho via compartilhamento. A integração usa Expo Document Picker, File System e Sharing. As cópias usadas no compartilhamento nativo ficam no cache temporário do sistema.
+
+Não foi aplicada migração remota nem configurado Storage nesta entrega. Contas reais, permissões entre instituições e envio entre aparelhos precisam de teste com Supabase configurado. Seleção/compartilhamento nativo precisam de validação em aparelhos reais. Os testes Web usam arquivos de teste explícitos e verificam persistência, conteúdo baixado idêntico ao original, isolamento por criança, consulta do professor e remoção.
+
+A atividade familiar fixa anterior foi removida das telas e da rotina. Registros históricos dessa atividade não são apagados do banco/dispositivo; não geram qualquer boletim escolar.

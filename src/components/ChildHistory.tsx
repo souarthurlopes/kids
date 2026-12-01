@@ -1,14 +1,18 @@
 import React from "react";
 import { useApp } from "../context/AppContext";
 import { Card, Title, Txt } from "./UI";
-export function ChildHistory() {
+export function ChildHistory({
+  childId,
+  classId,
+}: { childId?: string; classId?: string } = {}) {
   const a = useApp();
-  const child = a.children.find((c) => c.id === a.selected);
+  const id = childId || a.selected;
+  const child = a.children.find((c) => c.id === id);
   const attendance = a.attendance
-    .filter((v) => v.child_id === a.selected)
+    .filter((v) => v.child_id === id && (!classId || v.class_id === classId))
     .sort((x, y) => y.meeting_date.localeCompare(x.meeting_date));
   const observations = a.observations
-    .filter((v) => v.child_id === a.selected)
+    .filter((v) => v.child_id === id)
     .sort((x, y) => y.created_at.localeCompare(x.created_at));
   return (
     <>

@@ -65,6 +65,6 @@ export const routine = [
   "Chegar e ser acolhido",
   "Descobrir uma história",
   "Brincar e aprender",
-  "Um momento de gratidão",
+  "Conversar e acolher",
   "Encerrar com carinho",
 ];

@@ -16,6 +16,8 @@ function Routes() {
       <Stack.Screen name="parent-gate" />
       <Stack.Protected guard={role !== "child"}>
         <Stack.Screen name="history" />
+        <Stack.Screen name="report" />
+        <Stack.Screen name="classroom" />
         <Stack.Screen name="auth" />
         <Stack.Screen name="teacher" />
         <Stack.Screen name="reset-password" />

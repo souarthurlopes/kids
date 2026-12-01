@@ -48,6 +48,9 @@ const defaults: Settings = {
 type State = {
   refreshLessons: () => Promise<void>;
   lessonPlans: LessonPlan[];
+  classes: { id: string; name: string }[];
+  enrollments: Enrollment[];
+  refreshTracking: () => Promise<void>;
   publishedLessons: LessonPlan[];
   saveLesson: (input: LessonInput, publish: boolean) => Promise<LessonPlan>;
   setLessonPublished: (id: string, publish: boolean) => Promise<void>;
@@ -72,11 +75,12 @@ type State = {
   signOut: () => Promise<void>;
   enterDemo: () => void;
   unlockAdult: (s: string) => Promise<void>;
-  saveObservation: (s: string) => Promise<void>;
+  saveObservation: (s: string, childId?: string) => Promise<void>;
   saveAttendance: (
     c: string,
     d: string,
     s: Attendance["status"],
+    childId?: string,
   ) => Promise<void>;
 };
 const Context = createContext<State>(null!);
@@ -98,6 +102,7 @@ export function AppProvider({
     [ready, setReady] = useState(false),
     [error, setError] = useState("");
   const [lessonPlans, setLessonPlans] = useState<LessonPlan[]>([]);
+  const [classes, setClasses] = useState<{ id: string; name: string }[]>([]);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const publishedLessons = publishedForChild(
     lessonPlans,
@@ -162,7 +167,7 @@ export function AppProvider({
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) throw Error("Entre em sua conta.");
-    const [p, c, d, f, a, o, plans, memberships] = await Promise.all([
+    const [p, c, d, f, a, o, plans, memberships, groups] = await Promise.all([
       requireProfile(user.id),
       supabase.from("children").select("*"),
       supabase.from("progress").select("*"),
@@ -171,8 +176,9 @@ export function AppProvider({
       supabase.from("observations").select("*"),
       supabase.from("lesson_plans").select("*"),
       supabase.from("enrollments").select("child_id,class_id"),
+      supabase.from("classes").select("id,name"),
     ]);
-    for (const result of [c, d, f, a, o, plans, memberships])
+    for (const result of [c, d, f, a, o, plans, memberships, groups])
       if (result.error) throw Error(result.error.message);
     setDemo(false);
     changeRole(p.role);
@@ -188,6 +194,7 @@ export function AppProvider({
     setObservations(o.data || []);
     setLessonPlans((plans.data || []).map(normalizePlan));
     setEnrollments(memberships.data || []);
+    setClasses(groups.data || []);
   }
   function enterDemo() {
     if (role === "child") return;
@@ -203,6 +210,7 @@ export function AppProvider({
     setObservations([]);
     setLessonPlans([]);
     setEnrollments([]);
+    setClasses([]);
     setError("");
   }
   async function signOut() {
@@ -301,14 +309,14 @@ export function AppProvider({
       v.map((c) => (c.id === selected ? { ...c, avatar } : c)),
     );
   }
-  async function saveObservation(body: string) {
-    if (role !== "teacher" || !selected)
+  async function saveObservation(body: string, childId = selected) {
+    if (role !== "teacher" || !children.some((c) => c.id === childId))
       throw Error("Selecione uma criança no espaço do professor.");
     if (!body.trim() || body.length > 2000)
       throw Error("Escreva uma observação de até 2.000 caracteres.");
     let record: Observation = {
       id: `demo-${Date.now()}`,
-      child_id: selected,
+      child_id: childId,
       body: body.trim(),
       created_at: new Date().toISOString(),
     };
@@ -330,14 +338,24 @@ export function AppProvider({
     classId: string,
     date: string,
     status: Attendance["status"],
+    childId = selected,
   ) {
-    if (role !== "teacher" || !selected || !classId)
+    if (
+      role !== "teacher" ||
+      !children.some((c) => c.id === childId) ||
+      !classId ||
+      (demo
+        ? classId !== "demo-class"
+        : !enrollments.some(
+            (e) => e.child_id === childId && e.class_id === classId,
+          ))
+    )
       throw Error("Selecione turma e criança.");
     if (!validMeetingDate(date))
       throw Error("Informe uma data válida até hoje (AAAA-MM-DD).");
     let record: Attendance = {
       id: `demo-${Date.now()}`,
-      child_id: selected,
+      child_id: childId,
       class_id: classId,
       meeting_date: date,
       status,
@@ -366,6 +384,30 @@ export function AppProvider({
       throw Error("Não foi possível atualizar as lições. Confira sua conexão.");
     setLessonPlans((plans.data || []).map(normalizePlan));
     setEnrollments(memberships.data || []);
+  }, [demo]);
+  const refreshTracking = useCallback(async () => {
+    if (demo) return;
+    if (!supabase) throw Error("Serviço não configurado.");
+    const [c, d, a, o, p, e, groups] = await Promise.all([
+      supabase.from("children").select("*"),
+      supabase.from("progress").select("*"),
+      supabase.from("attendance").select("*"),
+      supabase.from("observations").select("*"),
+      supabase.from("lesson_plans").select("*"),
+      supabase.from("enrollments").select("child_id,class_id"),
+      supabase.from("classes").select("id,name"),
+    ]);
+    if ([c, d, a, o, p, e, groups].some((v) => v.error))
+      throw Error(
+        "Não foi possível atualizar o acompanhamento. Confira sua conexão e tente novamente.",
+      );
+    setChildren(c.data || []);
+    setDone((d.data || []).map((v) => completionKey(v.child_id, v.lesson_id)));
+    setAttendance(a.data || []);
+    setObservations(o.data || []);
+    setLessonPlans((p.data || []).map(normalizePlan));
+    setEnrollments(e.data || []);
+    setClasses(groups.data || []);
   }, [demo]);
   async function saveLesson(input: LessonInput, publish: boolean) {
     if (role !== "teacher")
@@ -426,6 +468,13 @@ export function AppProvider({
     <Context.Provider
       value={{
         refreshLessons,
+        refreshTracking,
+        classes: demo
+          ? [{ id: "demo-class", name: "Pequenos exploradores" }]
+          : classes,
+        enrollments: demo
+          ? children.map((c) => ({ child_id: c.id, class_id: "demo-class" }))
+          : enrollments,
         lessonPlans,
         publishedLessons,
         saveLesson,

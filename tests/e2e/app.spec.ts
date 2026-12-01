@@ -123,7 +123,13 @@ test("presença e observação chegam ao histórico do responsável", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Professores", exact: true }).click();
   await page
-    .getByRole("button", { name: "Planejamento e observações", exact: true })
+    .getByRole("button", { name: "Acompanhamento de turma", exact: true })
+    .click();
+  await page
+    .getByRole("button", {
+      name: "Registrar acompanhamento de Lia",
+      exact: true,
+    })
     .click();
   await page
     .getByLabel("Observação pedagógica")
@@ -135,6 +141,7 @@ test("presença e observação chegam ao histórico do responsável", async ({
     .getByRole("button", { name: "Registrar participação", exact: true })
     .click();
   await expect(page.getByText(/• Participou/)).toBeVisible();
+  await page.getByRole("button", { name: "← Voltar", exact: true }).click();
   await page.getByRole("button", { name: "← Voltar", exact: true }).click();
   await page.getByRole("button", { name: "Pais", exact: true }).click();
   await page

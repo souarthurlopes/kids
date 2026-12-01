@@ -22,7 +22,7 @@ test("cabeçalho integrado e controles compactos sem cortar textos", async ({
       .boundingBox();
     expect(greeting!.y).toBeLessThan(180);
     const history = await page
-      .getByRole("button", { name: "Histórico e participação", exact: true })
+      .getByRole("button", { name: "Acompanhamento de turma", exact: true })
       .boundingBox();
     const plan = await page
       .getByRole("button", { name: "Planejamento e observações", exact: true })
