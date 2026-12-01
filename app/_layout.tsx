@@ -1,7 +1,8 @@
 import React from "react";
 import { brand } from "../src/theme/brand";
-import { Stack } from "expo-router";
+import { Stack, usePathname } from "expo-router";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { authTheme } from "../src/features/auth/theme";
 import { AppProvider, useApp } from "../src/context/AppContext";
 function Routes() {
   const { role } = useApp();
@@ -22,14 +23,27 @@ function Routes() {
     </Stack>
   );
 }
+function AppShell() {
+  const pathname = usePathname();
+  const auth = pathname === "/auth";
+  return (
+    <SafeAreaView
+      edges={auth ? ["left", "right"] : ["top", "bottom", "left", "right"]}
+      style={{
+        flex: 1,
+        backgroundColor: auth ? authTheme.colors.paper : brand.background,
+      }}
+    >
+      <Routes />
+    </SafeAreaView>
+  );
+}
 export default function Layout() {
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={{ flex: 1, backgroundColor: brand.background }}>
-        <AppProvider>
-          <Routes />
-        </AppProvider>
-      </SafeAreaView>
+      <AppProvider>
+        <AppShell />
+      </AppProvider>
     </SafeAreaProvider>
   );
 }

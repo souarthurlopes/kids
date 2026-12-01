@@ -12,7 +12,8 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "build:web": "expo export --platform web",
     "test:e2e": "playwright test",
-    "format": "prettier --write app src tests playwright.config.ts"
+    "format": "prettier --write app src tests playwright.config.ts",
+    "test:auth": "node tests/run-auth-contract.cjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.0",

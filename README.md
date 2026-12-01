@@ -15,7 +15,7 @@ Sem variáveis, inicia uma demonstração com dados fictícios. Pais, Professore
 
 ## Identidade visual
 
-Logo original JPEG 1280 × 720 em `assets/brand/power-kids-original.jpeg`, extraída do ZIP fornecido e preservada sem redesenho. `BrandLogo` mantém a proporção. A paleta usa amarelo, azul, vermelho, roxo e turquesa; fundos suaves e botões roxos escuros preservam a leitura. Contrastes principais de texto ≥ 4,5:1. Não há novas animações ou competição.
+Logo original JPEG 1280 × 720 em `assets/brand/power-kids-original.jpeg`, extraída do ZIP fornecido e preservada sem redesenho. `BrandLogo` mantém a proporção. A paleta usa amarelo, azul, vermelho, roxo e turquesa; fundos suaves e botões roxos escuros preservam a leitura. Contrastes principais de texto ≥ 4,5:1. Não há competição. A autenticação usa animações curtas com redução de movimento.
 
 ## Funcionalidades
 
@@ -40,7 +40,7 @@ O trigger só cria responsáveis. Instituições, perfis de professores, turmas 
 
 Contas reais, e-mail, recuperação, RLS entre instituições e sincronização dependem de um Supabase configurado e ainda precisam de testes de integração. Mensagens e notificações reais não foram implementadas. A publicação em contas reais exige a migração `002_publish_lessons.sql` e as matrículas autorizadas na turma. Voz audível e vozes instaladas precisam de verificação no dispositivo; o teste automatizado apenas intercepta a chamada de fala.
 
-Android/iOS ainda não foram compilados ou testados em aparelhos. Não há PIN seguro na demonstração: usa desafio simples e recarregar volta ao adulto sem dados reais. Na conta real, sair do Kids pede senha do responsável. Isso não substitui controle do dispositivo. Sessões usam AsyncStorage: avaliar armazenamento seguro antes de produção nativa.
+Bundles JavaScript/Hermes de Android e iOS foram exportados; os aplicativos nativos ainda não foram compilados ou testados em aparelhos. Não há PIN seguro na demonstração: usa desafio simples e recarregar volta ao adulto sem dados reais. Na conta real, sair do Kids pede senha do responsável. Isso não substitui controle do dispositivo. Sessões usam AsyncStorage: avaliar armazenamento seguro antes de produção nativa.
 
 Antes de trabalhar com crianças reais: política de privacidade, retenção, revogação, exportação/exclusão, autorização institucional e atendimento ao titular. Consentimento registrado é uma base técnica, não uma declaração de conformidade LGPD. Não há telemetria de negócio, publicidade, ranking ou chat infantil.
 
@@ -82,3 +82,11 @@ Em demonstração, as lições são salvas no navegador/dispositivo em `powerkid
 **Banco já configurado com o esquema anterior:** execute apenas `supabase/migrations/002_publish_lessons.sql`. Planejamentos existentes viram rascunhos, sem publicação automática. A migração adiciona `activity`, `scripture`, `published_at` e a política de leitura dos responsáveis. Nenhuma migração foi executada remotamente nesta entrega. Testes reais de RLS com contas de instituições diferentes continuam pendentes.
 
 Em contas reais, a lista é atualizada ao voltar à tela e também pelo botão Atualizar lições. Não há assinatura em tempo real; alterações de outro dispositivo aparecem após atualizar ou reabrir a área de lições.
+
+## Autenticação com identidade Power Kids
+
+A rota `/auth` tem composição original com Bíblia, jardim e família, logo integrada e entrada única por e-mail. Login, cadastro de responsável e recuperação ficam na segunda etapa. Sessões válidas são verificadas ao abrir essa rota e redirecionam para o app. O indicador Último acesso guarda somente o método usado. A arquitetura, os testes e as limitações estão em [docs/authentication.md](docs/authentication.md).
+
+Apple/Google permanecem ocultos porque não possuem integração configurada. Sem Supabase, o envio dos formulários é desabilitado e a demonstração continua disponível. Os links legais dependem de `EXPO_PUBLIC_TERMS_URL` e `EXPO_PUBLIC_PRIVACY_URL` com documentos HTTPS aprovados; enquanto ausentes, a tela informa publicação pendente. Nenhum serviço externo ou documento legal foi simulado.
+
+`npm run test:auth` testa o SDK em um export isolado com respostas de contrato interceptadas; não equivale a uma integração com contas reais. A entrada `/` continua preservando o modo de demonstração.

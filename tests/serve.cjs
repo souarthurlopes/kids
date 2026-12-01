@@ -1,7 +1,7 @@
 const http = require("node:http"),
   fs = require("node:fs"),
   path = require("node:path");
-const root = path.resolve("dist");
+const root = path.resolve(process.env.POWER_KIDS_TEST_DIST || "dist");
 http
   .createServer((req, res) => {
     const p = path.resolve(
@@ -29,4 +29,4 @@ http
     );
     fs.createReadStream(target).pipe(res);
   })
-  .listen(3000, "127.0.0.1");
+  .listen(Number(process.env.POWER_KIDS_TEST_PORT || 3000), "127.0.0.1");
