@@ -9,6 +9,7 @@ import {
 import { router, useFocusEffect } from "expo-router";
 import { formatLessonReference } from "../src/types/lessons";
 import { useApp } from "../src/context/AppContext";
+import { VoiceSettings } from "../src/features/voice/VoiceSettings";
 import { FamilyUpdates } from "../src/features/updates/FamilyUpdates";
 import { completionKey } from "../src/data/content";
 import { Page, Card, Title, Txt, Button, s, brand } from "../src/components/UI";
@@ -510,6 +511,8 @@ export default function Home() {
               </View>
             ))}
             <Txt>As preferências são individuais para cada criança.</Txt>
+            <Txt style={{ fontWeight: "800", fontSize: 18 }}>Voz e leitura</Txt>
+            <VoiceSettings />
             <Card>
               <Txt style={{ fontWeight: "800" }}>
                 Comunicação com responsáveis

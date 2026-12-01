@@ -8,8 +8,7 @@ import {
   Linking,
 } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import * as Speech from "expo-speech";
-import { useApp } from "../src/context/AppContext";
+import { useVoice } from "../src/features/voice/useVoice";
 import { Page, Card, Title, Txt, Button, s, brand } from "../src/components/UI";
 import { bibleBooks, BibleBookId } from "../src/data/bibleBooks";
 import { bibleClient } from "../src/services/bible";
@@ -26,7 +25,7 @@ export default function Bible() {
     from?: string;
     to?: string;
   }>();
-  const a = useApp();
+  const voice = useVoice("bible");
   const [bookId, setBookId] = useState<BibleBookId>(
     bibleBooks.find((b) => b.id === params.book)?.id || "GEN",
   );
@@ -43,16 +42,14 @@ export default function Bible() {
     [booksOpen, setBooksOpen] = useState(false),
     [query, setQuery] = useState(""),
     [retry, setRetry] = useState(0);
-  const alive = useRef(0),
-    speechRun = useRef(0);
+  const alive = useRef(0);
   const selectedBook = bibleBooks.find((b) => b.id === bookId)!;
   useEffect(() => {
     const run = ++alive.current;
     setBusy(true);
     setPassage(undefined);
     setError("");
-    speechRun.current++;
-    Speech.stop();
+    voice.stop();
     bibleClient
       .getPassage(selection, { refresh: retry > 0 })
       .then((result) => {
@@ -67,8 +64,7 @@ export default function Bible() {
       });
     return () => {
       alive.current++;
-      speechRun.current++;
-      Speech.stop();
+      voice.stop();
     };
   }, [selection, retry]);
   function openChapter() {
@@ -81,33 +77,9 @@ export default function Bible() {
       setError(e instanceof Error ? e.message : "Capítulo inválido.");
     }
   }
-  function stop() {
-    speechRun.current++;
-    Speech.stop();
-  }
+  const stop = voice.stop;
   function speak() {
-    if (!passage) return;
-    stop();
-    const run = speechRun.current;
-    const chunks: string[] = [];
-    for (const v of passage.verses) {
-      const last = chunks.length - 1;
-      if (last >= 0 && chunks[last].length + v.text.length < 2500)
-        chunks[last] += " " + v.text;
-      else chunks.push(v.text);
-    }
-    const next = (i: number) => {
-      if (run !== speechRun.current || i >= chunks.length) return;
-      Speech.speak(chunks[i], {
-        language: "pt-BR",
-        rate: a.settings.rate,
-        voice: a.settings.voice,
-        onDone: () => next(i + 1),
-        onError: () =>
-          setError("Não foi possível ouvir o texto neste dispositivo."),
-      });
-    };
-    next(0);
+    if (passage) voice.speak(passage.verses.map((v) => v.text).join(" "));
   }
   return (
     <Page title="Bíblia">
@@ -179,6 +151,17 @@ export default function Bible() {
                 dispositivo em{" "}
                 {new Date(passage.savedAt).toLocaleString("pt-BR")}.
               </Txt>
+            )}
+            <Txt style={s.muted}>
+              {voice.online
+                ? "Narração online • ElevenLabs"
+                : "Leitura com a voz do aparelho"}
+            </Txt>
+            {voice.state === "loading" && (
+              <Txt accessibilityLiveRegion="polite">Preparando a narração…</Txt>
+            )}
+            {!!voice.notice && (
+              <Txt accessibilityRole="alert">{voice.notice}</Txt>
             )}
             <View style={s.row}>
               <Button

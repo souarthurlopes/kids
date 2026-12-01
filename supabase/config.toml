@@ -1,0 +1,4 @@
+# JWT validation is performed against Auth /user inside the function before any paid call.
+# Supports projects using signing keys as well as legacy JWTs.
+[functions.power-kids-voice]
+verify_jwt = false

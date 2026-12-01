@@ -1,1 +1,30 @@
-{"expo":{"name":"Power Kids","slug":"power-kids","scheme":"powerkids","version":"1.0.0","orientation":"default","userInterfaceStyle":"light","plugins":["expo-router"],"web":{"bundler":"metro","output":"single"},"ios":{"supportsTablet":true},"experiments":{"typedRoutes":true}}}
+{
+  "expo": {
+    "name": "Power Kids",
+    "slug": "power-kids",
+    "scheme": "powerkids",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ]
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

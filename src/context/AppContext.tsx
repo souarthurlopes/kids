@@ -34,6 +34,7 @@ export type Settings = {
   large: boolean;
   rate: number;
   voice?: string;
+  voiceEngine?: "device" | "elevenlabs";
   cards: CustomCard[];
   categories: string[];
 };

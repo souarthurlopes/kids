@@ -7,11 +7,14 @@ import {
   useWindowDimensions,
 } from "react-native";
 import * as Speech from "expo-speech";
+import { useVoice } from "../src/features/voice/useVoice";
+import { VoiceSettings } from "../src/features/voice/VoiceSettings";
 import { cards, categories } from "../src/data/content";
 import { useApp } from "../src/context/AppContext";
 import { Page, Card, Title, Txt, Button, s, brand } from "../src/components/UI";
 export default function CAA() {
   const a = useApp();
+  const voice = useVoice("caa");
   const { width } = useWindowDimensions();
   const [category, setCategory] = useState("Todos"),
     [phrase, setPhrase] = useState<string[]>([]),
@@ -23,20 +26,8 @@ export default function CAA() {
     Speech.getAvailableVoicesAsync()
       .then((v) => setVoices(v.filter((x) => x.language.startsWith("pt"))))
       .catch(() => {});
-    return () => {
-      Speech.stop();
-    };
   }, []);
-  function speak(text: string) {
-    Speech.stop();
-    Speech.speak(text, {
-      language: "pt-BR",
-      rate: a.settings.rate,
-      voice: a.settings.voice,
-      onError: () =>
-        setNotice("Confira o som e as vozes instaladas no dispositivo."),
-    });
-  }
+  const speak = voice.speak;
   const mobile = width < 600;
   const cardWidth = (Math.min(width, 1100) - (mobile ? 32 : 64) - 12) / 2;
   return (
@@ -56,7 +47,7 @@ export default function CAA() {
             ["Falar frase", () => speak(phrase.join(". "))],
             ["Desfazer", () => setPhrase((v) => v.slice(0, -1))],
             ["Limpar", () => setPhrase([])],
-            ["Parar voz", () => Speech.stop()],
+            ["Parar voz", voice.stop],
           ].map(([label, fn]) => (
             <Button
               key={String(label)}
@@ -68,6 +59,10 @@ export default function CAA() {
           ))}
         </View>
       </Card>
+      {voice.state === "loading" && (
+        <Txt accessibilityLiveRegion="polite">Preparando a voz…</Txt>
+      )}
+      {!!voice.notice && <Txt accessibilityRole="alert">{voice.notice}</Txt>}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -124,6 +119,10 @@ export default function CAA() {
       </View>
       <Card>
         <Title>Ajustes de voz</Title>
+        <Txt>
+          {voice.online ? "Voz online • ElevenLabs" : "Voz do aparelho"}
+        </Txt>
+        <VoiceSettings />
         <View style={s.row}>
           {[0.65, 0.85, 1].map((rate) => (
             <Button
@@ -140,6 +139,9 @@ export default function CAA() {
             />
           ))}
         </View>
+        <Txt style={s.muted}>
+          As vozes abaixo são do aparelho e não alteram a voz online.
+        </Txt>
         <View style={s.row}>
           {voices.map((v) => (
             <Button

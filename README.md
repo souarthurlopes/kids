@@ -130,3 +130,7 @@ O cabeçalho das telas de conteúdo mantém o botão **Voltar** visível durante
 ## Organização dos botões
 
 Atalhos do início usam cards inteiros como área de toque, com ícones e descrições curtas. Boletim escolar e Casa e escola ficam lado a lado; com texto ampliado, passam a ocupar linhas próprias. Perfis têm seleção explícita e a navegação inferior usa ícones consistentes com o destino ativo. Controles da Bíblia separam livro/capítulo da ação Abrir, com áudio e troca de capítulo em pares de botões. Rótulos acessíveis, botão Voltar fixo e confirmação de adulto são preservados. Os ícones usam a dependência já existente, sem serviços adicionais.
+
+## Voz natural na CAA e na Bíblia
+
+Integração ElevenLabs preparada via Edge Function autenticada do Supabase, com seleção por criança na área adulta, cache temporário, cancelamento e retorno à voz do aparelho em falhas. Ainda não foi ativada: conta/chave, vozes brasileiras, publicação da função e migração `005_voice_quota.sql` dependem de configuração. A demonstração mantém a voz do aparelho. Guia completo e limites em [docs/voice.md](docs/voice.md). Nenhuma chave secreta deve ser colocada em variáveis `EXPO_PUBLIC_*`.
