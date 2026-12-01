@@ -130,16 +130,19 @@ export function Page({
   title,
   back = true,
   headerRight,
+  onBack,
 }: {
   children: React.ReactNode;
   title?: string;
   back?: boolean;
   headerRight?: React.ReactNode;
+  onBack?: () => void;
 }) {
   const { width } = useWindowDimensions();
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
+      stickyHeaderIndices={[0]}
       style={{ flex: 1, backgroundColor: brand.background }}
       contentContainerStyle={{
         width: "100%",
@@ -156,7 +159,7 @@ export function Page({
           s.row,
           {
             justifyContent: "space-between",
-            flexWrap: "nowrap",
+            flexWrap: "wrap",
             backgroundColor: brand.background,
           },
         ]}
@@ -167,8 +170,9 @@ export function Page({
           <Button
             label="← Voltar"
             secondary
-            onPress={() =>
-              router.canGoBack() ? router.back() : router.replace("/")
+            onPress={
+              onBack ||
+              (() => (router.canGoBack() ? router.back() : router.replace("/")))
             }
           />
         )}

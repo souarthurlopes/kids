@@ -44,17 +44,21 @@ export default function Home() {
   return (
     <View style={{ flex: 1, backgroundColor: brand.background }}>
       <Page
-        back={false}
+        key={tab}
+        back={tab !== "home"}
+        onBack={() => setTab("home")}
         headerRight={
-          <Button
-            label={kids ? "Adultos" : a.demo ? "Entrar" : "Conta"}
-            accessibilityLabel={
-              kids ? "Espaço dos adultos" : a.demo ? "Entrar" : "Minha conta"
-            }
-            secondary
-            style={{ paddingHorizontal: 12 }}
-            onPress={() => router.push(kids ? "/parent-gate" : "/auth")}
-          />
+          tab === "home" ? (
+            <Button
+              label={kids ? "Adultos" : a.demo ? "Entrar" : "Conta"}
+              accessibilityLabel={
+                kids ? "Espaço dos adultos" : a.demo ? "Entrar" : "Minha conta"
+              }
+              secondary
+              style={{ paddingHorizontal: 12 }}
+              onPress={() => router.push(kids ? "/parent-gate" : "/auth")}
+            />
+          ) : undefined
         }
       >
         <Txt style={s.label}>
