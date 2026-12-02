@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { childAuthConfigured } from "../../features/childAuth/service";
 import { useApp } from "../../context/AppContext";
 import { Role } from "../../data/content";
 import { Button, Title, Txt, brand, s } from "../UI";
@@ -40,7 +41,7 @@ export function ProfileMenu({
     (p) =>
       a.demo ||
       p.role === a.role ||
-      (a.role === "parent" && p.role === "child"),
+      (a.role === "parent" && p.role === "child" && !childAuthConfigured),
   );
   return (
     <>

@@ -14,7 +14,13 @@ import {
   publishedForChild,
   normalizePlan,
 } from "../types/lessons";
-import { readKidsLock, saveKidsLock } from "../features/kids/kidsLock";
+import {
+  kidsLockKey,
+  readKidsLock,
+  saveKidsLock,
+} from "../features/kids/kidsLock";
+import { AppState } from "react-native";
+import { childAuthConfigured } from "../features/childAuth/service";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Child, Role, initialChildren, completionKey } from "../data/content";
 import { supabase, requireProfile } from "../services/supabase";
@@ -58,6 +64,9 @@ type State = {
   saveLesson: (input: LessonInput, publish: boolean) => Promise<LessonPlan>;
   setLessonPublished: (id: string, publish: boolean) => Promise<void>;
   role: Role;
+  independentChild: boolean;
+  childSessionEnded: boolean;
+  leaveChildAccount: () => Promise<void>;
   demo: boolean;
   name: string;
   children: Child[];
@@ -115,19 +124,33 @@ export function AppProvider({
   );
   const settings = { ...defaults, ...prefs[selected] };
   const activeAccount = useRef<string | null>(null);
+  const accountLoad = useRef(0);
+  const [childSessionEnded, setChildSessionEnded] = useState(false);
+  const independentChild = !demo && accountRole === "child";
   useEffect(() => {
     async function restore() {
       try {
         const lock = supabase ? await readKidsLock() : null;
-        if (lock) {
+        const savedSession = supabase
+          ? (await supabase.auth.getSession()).data.session
+          : null;
+        const session =
+          childAuthConfigured ||
+          savedSession?.user.app_metadata?.powerkids_child === true
+            ? savedSession
+            : null;
+        if (lock || session) {
           // Never mount adult routes while restoring a real Kids session.
           setDemo(false);
           changeRole("child");
           setChildren([]);
-          setSelected(lock.childId);
+          setSelected(lock?.childId || "");
+          if ((session && !lock) || lock?.independent) setAccountRole("child");
           try {
             await loadAccount();
           } catch {
+            if ((session && !lock) || lock?.independent)
+              setChildSessionEnded(true);
             setError(
               "Não foi possível restaurar o Modo Kids. Confira a conexão e tente novamente.",
             );
@@ -181,7 +204,7 @@ export function AppProvider({
     if (
       !demo &&
       r !== accountRole &&
-      !(accountRole === "parent" && r === "child")
+      !(accountRole === "parent" && r === "child" && !childAuthConfigured)
     )
       throw Error("Perfil não autorizado para esta conta.");
     if (!demo && r === "child") {
@@ -198,12 +221,29 @@ export function AppProvider({
     changeRole(r);
   }
   async function loadAccount() {
+    const run = ++accountLoad.current;
     if (!supabase)
       throw Error("Configure o Supabase para habilitar contas reais.");
     const {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) throw Error("Entre em sua conta.");
+    if (run !== accountLoad.current) throw Error("Acesso interrompido.");
+    if (user.app_metadata?.powerkids_child === true) {
+      // Drop guardian data before fetching the independent child's profile.
+      setDemo(false);
+      changeRole("child");
+      setAccountRole("child");
+      setChildren([]);
+      setSelected("");
+      setDone([]);
+      setPrefs({});
+      setAttendance([]);
+      setObservations([]);
+      setLessonPlans([]);
+      setEnrollments([]);
+      setClasses([]);
+    }
     const lock = await readKidsLock();
     const locked = lock?.userId === user.id;
     const [p, c, d, f, a, o, plans, memberships, groups] = await Promise.all([
@@ -219,18 +259,39 @@ export function AppProvider({
     ]);
     for (const result of [c, d, f, a, o, plans, memberships, groups])
       if (result.error) throw Error(result.error.message);
+    let childIdentity: string | null = null;
+    if (p.role === "child") {
+      const access = await supabase.rpc("current_child_id");
+      if (
+        access.error ||
+        typeof access.data !== "string" ||
+        c.data?.length !== 1 ||
+        c.data[0].id !== access.data
+      )
+        throw Error(
+          "O acesso infantil foi encerrado. Peça ajuda ao responsável.",
+        );
+      childIdentity = access.data;
+      if (run !== accountLoad.current) throw Error("Acesso interrompido.");
+      await saveKidsLock(user.id, access.data, true);
+    }
+    if (run !== accountLoad.current) throw Error("Acesso interrompido.");
     activeAccount.current = user.id;
+    setChildSessionEnded(false);
+    setError("");
     setDemo(false);
-    changeRole(locked ? "child" : p.role);
+    changeRole(childIdentity || locked ? "child" : p.role);
     setAccountRole(p.role);
     setName(p.name);
     setChildren(c.data || []);
     setSelected(
-      locked
-        ? c.data?.some((child) => child.id === lock!.childId)
-          ? lock!.childId
-          : ""
-        : c.data?.[0]?.id || "",
+      childIdentity
+        ? childIdentity
+        : locked
+          ? c.data?.some((child) => child.id === lock!.childId)
+            ? lock!.childId
+            : ""
+          : c.data?.[0]?.id || "",
     );
     setDone((d.data || []).map((v) => completionKey(v.child_id, v.lesson_id)));
     setPrefs(
@@ -242,8 +303,64 @@ export function AppProvider({
     setEnrollments(memberships.data || []);
     setClasses(groups.data || []);
   }
+  async function leaveChildAccount() {
+    if (!independentChild || !supabase) throw Error("Acesso não disponível.");
+    accountLoad.current++;
+    await supabase.rpc("logout_child_session").then(
+      () => {},
+      () => {},
+    );
+    const result = await supabase.auth.signOut({ scope: "local" });
+    if (result.error)
+      throw Error("Não foi possível sair. Confira sua conexão.");
+    await AsyncStorage.removeItem(kidsLockKey);
+    activeAccount.current = null;
+    setChildren([]);
+    setSelected("");
+    setDone([]);
+    setPrefs({});
+    setLessonPlans([]);
+    setEnrollments([]);
+    setClasses([]);
+    setAttendance([]);
+    setObservations([]);
+    setChildSessionEnded(false);
+    setError("");
+  }
+  useEffect(() => {
+    if (!independentChild || !supabase || childSessionEnded) return;
+    const client = supabase;
+    let active = true;
+    const verify = async () => {
+      const result = await client.rpc("current_child_id");
+      if (!active) return;
+      if (result.error && result.status !== 401 && result.status !== 403)
+        return; // Offline does not grant new access.
+      if (result.error || result.data !== selected) {
+        setChildSessionEnded(true);
+        setChildren([]);
+        setDone([]);
+        setPrefs({});
+        setLessonPlans([]);
+        setEnrollments([]);
+        setClasses([]);
+      }
+    };
+    const timer = setInterval(() => {
+      void verify();
+    }, 30_000);
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void verify();
+    });
+    return () => {
+      active = false;
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, [independentChild, childSessionEnded, selected]);
   function enterDemo() {
     if (role === "child") return;
+    accountLoad.current++;
     activeAccount.current = null;
     setDemo(true);
     changeRole("parent");
@@ -295,7 +412,7 @@ export function AppProvider({
     if (!selected) return;
     const next = { ...settings, ...s };
     setPrefs((v) => ({ ...v, [selected]: next }));
-    if (!demo && supabase)
+    if (!demo && supabase && !independentChild)
       supabase
         .from("child_preferences")
         .upsert({ child_id: selected, settings: next })
@@ -414,10 +531,12 @@ export function AppProvider({
   }
   const refreshLessons = useCallback(async () => {
     if (demo || !supabase) return;
+    const run = accountLoad.current;
     const [plans, memberships] = await Promise.all([
       supabase.from("lesson_plans").select("*"),
       supabase.from("enrollments").select("child_id,class_id"),
     ]);
+    if (run !== accountLoad.current) return;
     if (plans.error || memberships.error)
       throw Error("Não foi possível atualizar as lições. Confira sua conexão.");
     setLessonPlans((plans.data || []).map(normalizePlan));
@@ -425,6 +544,7 @@ export function AppProvider({
   }, [demo]);
   const refreshTracking = useCallback(async () => {
     if (demo) return;
+    const run = accountLoad.current;
     if (!supabase) throw Error("Serviço não configurado.");
     const [c, d, a, o, p, e, groups] = await Promise.all([
       supabase.from("children").select("*"),
@@ -435,6 +555,7 @@ export function AppProvider({
       supabase.from("enrollments").select("child_id,class_id"),
       supabase.from("classes").select("id,name"),
     ]);
+    if (run !== accountLoad.current) return;
     if ([c, d, a, o, p, e, groups].some((v) => v.error))
       throw Error(
         "Não foi possível atualizar o acompanhamento. Confira sua conexão e tente novamente.",
@@ -518,6 +639,9 @@ export function AppProvider({
         saveLesson,
         setLessonPublished,
         role,
+        independentChild,
+        childSessionEnded,
+        leaveChildAccount,
         demo,
         name,
         children,

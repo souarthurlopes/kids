@@ -91,6 +91,34 @@ export function createVoiceHandler(
       const user = await auth.json();
       if (!user || !UUID.test(user.id) || user.is_anonymous)
         return reply(401, "Entre na conta.");
+      if (user.app_metadata?.powerkids_child === true) {
+        const child = await requestFetch(
+          `${config.supabaseUrl}/rest/v1/rpc/current_child_id`,
+          {
+            method: "POST",
+            body: "{}",
+            headers: {
+              apikey: config.anonKey,
+              Authorization: token,
+              "Content-Type": "application/json",
+            },
+            signal: AbortSignal.timeout(5000),
+          },
+        );
+        const childId = child.ok ? await child.json() : null;
+        if (!UUID.test(childId || ""))
+          return reply(403, "Acesso infantil encerrado.");
+        const prefs = await requestFetch(
+          `${config.supabaseUrl}/rest/v1/child_preferences?child_id=eq.${childId}&select=settings`,
+          {
+            headers: { apikey: config.anonKey, Authorization: token },
+            signal: AbortSignal.timeout(5000),
+          },
+        );
+        const rows = prefs.ok ? await prefs.json() : [];
+        if (rows?.[0]?.settings?.voiceEngine !== "elevenlabs")
+          return reply(403, "Voz online não autorizada pelo responsável.");
+      }
       const quota = await requestFetch(
         `${config.supabaseUrl}/rest/v1/rpc/consume_voice_quota`,
         {

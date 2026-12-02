@@ -27,7 +27,7 @@ export async function requireProfile(userId: string) {
   return data as {
     id: string;
     name: string;
-    role: "parent" | "teacher";
+    role: "parent" | "teacher" | "child";
     institution_id: string | null;
   };
 }

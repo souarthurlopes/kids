@@ -156,3 +156,28 @@ test("formulário continua acessível com viewport reduzido e texto ampliado", a
     ),
   ).toBe(false);
 });
+
+test("entrada infantil não exige e-mail e não simula contas no ambiente sem configuração", async ({
+  page,
+}) => {
+  await page.goto("/auth");
+  await page.getByRole("button", { name: "Sou criança", exact: true }).click();
+  await expect(
+    page.getByLabel("Usuário da criança", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel("E-mail", { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Entrar no meu espaço", exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByText(
+      "O login infantil ainda não está disponível. A demonstração continua acessível pela tela inicial.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await page.goto("/");
+  await page.getByRole("button", { name: "Família", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Criar acesso da criança", exact: true }),
+  ).toHaveCount(0);
+});

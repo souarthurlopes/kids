@@ -9,6 +9,8 @@ import {
 import { router, useFocusEffect } from "expo-router";
 import { formatLessonReference } from "../src/types/lessons";
 import { useApp } from "../src/context/AppContext";
+import { childAuthConfigured } from "../src/features/childAuth/service";
+import { ChildAccountManager } from "../src/features/childAuth/ChildAccountManager";
 import { VoiceSettings } from "../src/features/voice/VoiceSettings";
 import { FamilyUpdates } from "../src/features/updates/FamilyUpdates";
 import { completionKey } from "../src/data/content";
@@ -50,6 +52,27 @@ export default function Home() {
   const completed = lessons.filter((l) =>
     a.done.includes(completionKey(a.selected, l.id)),
   ).length;
+  async function leaveChild() {
+    try {
+      await a.leaveChildAccount();
+      router.replace("/child-login");
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Não foi possível sair.");
+    }
+  }
+  if (a.childSessionEnded)
+    return (
+      <Page back={false} title="Acesso encerrado">
+        <Card>
+          <Txt>
+            Peça ao seu responsável para conferir seu acesso. Entre novamente
+            para continuar.
+          </Txt>
+          <Button label="Entrar novamente" onPress={() => void leaveChild()} />
+          {!!notice && <Txt accessibilityRole="alert">{notice}</Txt>}
+        </Card>
+      </Page>
+    );
   return (
     <View style={{ flex: 1, backgroundColor: brand.background }}>
       <Page
@@ -57,7 +80,20 @@ export default function Home() {
         back={tab !== "home"}
         onBack={() => setTab("home")}
         headerRight={
-          tab === "home" && (!kids || a.demo) ? (
+          tab === "home" && a.independentChild ? (
+            <Button
+              label="Sair"
+              accessibilityLabel="Sair do acesso infantil"
+              secondary
+              onPress={() => void leaveChild()}
+            />
+          ) : tab === "home" && kids && !a.demo && childAuthConfigured ? (
+            <Button
+              label="Meu usuário"
+              secondary
+              onPress={() => router.push("/child-login")}
+            />
+          ) : tab === "home" && (!kids || a.demo) ? (
             <View
               style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
             >
@@ -433,6 +469,9 @@ export default function Home() {
               </>
             )}
           </Card>
+        )}
+        {tab === "family" && a.role === "parent" && (
+          <ChildAccountManager key={a.selected} childId={a.selected} />
         )}
         {tab === "more" && (
           <Card>

@@ -8,3 +8,5 @@ playwright-report/
 .vercel/
 
 .auth-test-dist/
+
+.child-auth-test-dist/

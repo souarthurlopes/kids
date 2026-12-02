@@ -150,3 +150,9 @@ Ao abrir o Kids com uma conta real, o app grava primeiro `powerkids.kids-mode.v1
 Esse mecanismo controla a navegação do Modo Kids delegado que já existia: **não cria autenticação infantil independente nem muda os privilégios da sessão do responsável no backend**. Limpar/alterar o armazenamento ou trocar a sessão por meios externos não equivale a uma conta infantil protegida. Para isolamento de conta real contra manipulação do cliente, será necessário um modelo próprio de identidade infantil com autorização no servidor. Nenhuma conta, credencial ou política RLS foi alterada nesta etapa.
 
 Os testes de contrato usam um Supabase fictício interceptado para verificar a ausência de troca em conta real, bloqueio por URL, persistência após recarregar, falha de validação e separação entre contas. O demo mantém o desafio de adulto nos testes normais. Não substituem teste no Supabase configurado e em dispositivos nativos.
+
+## Usuário e senha infantis — acesso independente
+
+Implementado no código: entrada **Sou criança**, gerenciamento pelo responsável em **Família → Acesso da criança**, provisionamento via Edge Function e migração `006_child_accounts.sql` com perfil `child`, isolamento por criança e revogação de sessões. A criança não informa e-mail pessoal; o Supabase usa um identificador técnico opaco criado pelo servidor. Senhas não são salvas nas tabelas do aplicativo.
+
+A ativação depende de Supabase configurado, migração, função/segredos e `EXPO_PUBLIC_CHILD_LOGIN_ENABLED=true`. Sem isso, a entrada fica explicitamente desabilitada e o demo não cria contas fictícias. O acesso delegado anterior é mantido até a ativação; o novo login passa a usar uma identidade própria e RLS, em vez da sessão do responsável. Guia e limites: [docs/child-login.md](docs/child-login.md). Verificação específica: `npm run test:child-auth`.

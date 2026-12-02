@@ -2,3 +2,7 @@
 # Supports projects using signing keys as well as legacy JWTs.
 [functions.power-kids-voice]
 verify_jwt = false
+
+# Login is public but rate limited; management validates guardian JWT and ownership in the handler.
+[functions.child-access]
+verify_jwt = false

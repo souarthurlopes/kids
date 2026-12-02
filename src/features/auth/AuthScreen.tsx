@@ -265,33 +265,67 @@ export function AuthScreen({
                   Contas ainda não habilitadas neste ambiente.
                 </Text>
               )}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Explorar demonstração"
-                disabled={checking || !!providerBusy}
-                onPress={() => {
-                  a.enterDemo();
-                  router.replace("/");
-                }}
-                style={({ pressed }) => ({
-                  minHeight: 48,
-                  justifyContent: "center",
-                  alignItems: "center",
-                  opacity: pressed ? 0.65 : 1,
-                })}
+              <View
+                style={{ flexDirection: "row", gap: 8, alignItems: "center" }}
               >
-                <Text
-                  style={{
-                    fontFamily: theme.typography.family,
-                    color: theme.colors.primary,
-                    fontSize: Math.round(theme.typography.body * 0.9375),
-                    lineHeight: Math.ceil(theme.typography.body * 1.375),
-                    fontWeight: "600",
-                  }}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Sou criança"
+                  disabled={checking || !!providerBusy}
+                  onPress={() => router.push("/child-login")}
+                  style={({ pressed }) => ({
+                    flex: 1,
+                    minHeight: 48,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderRadius: 16,
+                    backgroundColor: theme.colors.paper,
+                    opacity: pressed ? 0.65 : 1,
+                  })}
                 >
-                  Explorar demonstração
-                </Text>
-              </Pressable>
+                  <Text
+                    style={{
+                      color: theme.colors.primary,
+                      fontSize: 16,
+                      fontWeight: "700",
+                      textAlign: "center",
+                      maxWidth: "100%",
+                    }}
+                  >
+                    Sou criança
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Explorar demonstração"
+                  disabled={checking || !!providerBusy}
+                  onPress={() => {
+                    a.enterDemo();
+                    router.replace("/");
+                  }}
+                  style={({ pressed }) => ({
+                    flex: 1,
+                    minHeight: 48,
+                    justifyContent: "center",
+                    alignItems: "center",
+                    opacity: pressed ? 0.65 : 1,
+                  })}
+                >
+                  <Text
+                    style={{
+                      fontFamily: theme.typography.family,
+                      color: theme.colors.primary,
+                      fontSize: Math.round(theme.typography.body * 0.9375),
+                      lineHeight: Math.ceil(theme.typography.body * 1.375),
+                      fontWeight: "600",
+                      textAlign: "center",
+                      maxWidth: "100%",
+                    }}
+                  >
+                    Explorar demonstração
+                  </Text>
+                </Pressable>
+              </View>
             </AuthTransition>
           )}
           {!!notice && (

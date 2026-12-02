@@ -246,3 +246,36 @@ test("servidor de voz: modelos e vozes são fixados no servidor; áudio e chave 
   assert.equal(result.status, 502);
   assert.ok(!(await result.text()).includes("test-eleven"));
 });
+
+test("servidor de voz: criança precisa de sessão ativa e consentimento de voz gravado pelo responsável", async () => {
+  let paid = 0;
+  const kid = "10000000-0000-4000-8000-000000000011";
+  let current: string | null = null,
+    allowed = false;
+  const api = createVoiceHandler(config, async (url) => {
+    if (String(url).includes("/auth/"))
+      return Response.json({
+        id: kid,
+        app_metadata: { powerkids_child: true },
+      });
+    if (String(url).includes("/current_child_id"))
+      return Response.json(current);
+    if (String(url).includes("/child_preferences"))
+      return Response.json([
+        { settings: { voiceEngine: allowed ? "elevenlabs" : "device" } },
+      ]);
+    if (String(url).includes("/consume_voice_quota"))
+      return Response.json(true);
+    paid++;
+    return new Response(new Uint8Array([73, 68, 51, 0]), {
+      headers: { "Content-Type": "audio/mpeg" },
+    });
+  });
+  assert.equal((await api(request())).status, 403);
+  current = "20000000-0000-4000-8000-000000000001";
+  assert.equal((await api(request())).status, 403);
+  assert.equal(paid, 0);
+  allowed = true;
+  assert.equal((await api(request())).status, 200);
+  assert.equal(paid, 1);
+});
