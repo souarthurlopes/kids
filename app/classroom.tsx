@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { View, TextInput } from "react-native";
+import { View, TextInput, useWindowDimensions } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useApp } from "../src/context/AppContext";
 import { Button, Card, Page, Title, Txt, s, brand } from "../src/components/UI";
@@ -10,6 +10,8 @@ import {
 
 export default function Classroom() {
   const a = useApp();
+  const { width } = useWindowDimensions();
+  const stackActions = width < 600 || a.settings.large;
   const [selected, setSelected] = useState(""),
     [query, setQuery] = useState(""),
     [loading, setLoading] = useState(true),
@@ -120,8 +122,34 @@ export default function Classroom() {
                 const completed = progress.completed;
                 return (
                   <Card key={c.id}>
-                    <Title>{c.name}</Title>
-                    <Txt style={s.muted}>{c.age} anos</Txt>
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 12,
+                      }}
+                    >
+                      {!a.settings.quiet && (
+                        <View
+                          style={{
+                            width: 48,
+                            height: 48,
+                            borderRadius: 17,
+                            backgroundColor: brand.tints.yellow,
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          <Txt style={{ fontSize: 26, lineHeight: 36 }}>
+                            {c.avatar}
+                          </Txt>
+                        </View>
+                      )}
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Title>{c.name}</Title>
+                        <Txt style={s.muted}>{c.age} anos</Txt>
+                      </View>
+                    </View>
                     <Txt>
                       {completed} de {progress.lessons.length} lições concluídas
                     </Txt>
@@ -144,7 +172,14 @@ export default function Classroom() {
                       />
                     </View>
                     <Txt>{participationSummary(progress.attendance)}</Txt>
-                    <View style={s.row}>
+                    <View
+                      style={[
+                        s.row,
+                        stackActions
+                          ? { flexDirection: "column", alignItems: "stretch" }
+                          : undefined,
+                      ]}
+                    >
                       <Button
                         label="Relatos e família"
                         accessibilityLabel={`Ver relatos e família de ${c.name}`}

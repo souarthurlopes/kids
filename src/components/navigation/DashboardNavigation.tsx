@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, useWindowDimensions } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Txt, brand } from "../UI";
 import { useApp } from "../../context/AppContext";
@@ -31,6 +31,8 @@ export function ActionCard({
   featured?: boolean;
 }) {
   const { settings } = useApp();
+  const { width } = useWindowDimensions();
+  const compact = width < 600;
   return (
     <Pressable
       accessibilityRole="button"
@@ -42,8 +44,9 @@ export function ActionCard({
         flexGrow: horizontal ? 0 : 1,
         flexBasis: horizontal ? "auto" : settings.large ? "100%" : "45%",
         minWidth: 0,
-        padding: 16,
-        borderRadius: 20,
+        padding: compact ? 14 : 18,
+        borderRadius: 22,
+        borderTopRightRadius: horizontal ? 22 : 34,
         backgroundColor: settings.contrast
           ? "white"
           : featured
@@ -68,9 +71,9 @@ export function ActionCard({
       >
         <View
           style={{
-            width: 40,
-            height: 40,
-            borderRadius: 13,
+            width: 42,
+            height: 42,
+            borderRadius: 15,
             alignItems: "center",
             justifyContent: "center",
             backgroundColor:
@@ -83,7 +86,7 @@ export function ActionCard({
         >
           <Ionicons
             name={icon}
-            size={23}
+            size={22}
             color={
               featured && !settings.contrast ? brand.yellow : brand.primary
             }
@@ -105,8 +108,8 @@ export function ActionCard({
         <Txt
           accessibilityRole="header"
           style={{
-            fontSize: featured ? 22 : horizontal ? 23 : 18,
-            lineHeight: featured ? 29 : horizontal ? 30 : 25,
+            fontSize: featured ? 22 : horizontal ? 19 : compact ? 16 : 18,
+            lineHeight: featured ? 29 : horizontal ? 26 : 24,
             color: featured && !settings.contrast ? "white" : brand.ink,
             fontWeight: "800",
           }}
@@ -161,16 +164,32 @@ export function DashboardNav({
   onSelect: (id: string) => void;
 }) {
   const { settings } = useApp();
-  const items: { label: string; id: string; icon: IconName }[] = [
-    { label: "Início", id: "home", icon: "home-outline" },
-    { label: "Lições", id: "lessons", icon: "book-outline" },
+  const items: {
+    label: string;
+    id: string;
+    icon: IconName;
+    activeIcon: IconName;
+  }[] = [
+    { label: "Início", id: "home", icon: "home-outline", activeIcon: "home" },
+    {
+      label: "Lições",
+      id: "lessons",
+      icon: "book-outline",
+      activeIcon: "book",
+    },
     {
       label: teacher ? "Turma" : "Família",
       id: teacher ? "tracking" : "family",
       icon: "people-outline",
+      activeIcon: "people",
     },
-    { label: "CAA", id: "caa", icon: "chatbubbles-outline" },
-    { label: "Mais", id: "more", icon: "grid-outline" },
+    {
+      label: "CAA",
+      id: "caa",
+      icon: "chatbubbles-outline",
+      activeIcon: "chatbubbles",
+    },
+    { label: "Mais", id: "more", icon: "grid-outline", activeIcon: "grid" },
   ];
   return (
     <View
@@ -179,9 +198,9 @@ export function DashboardNav({
         width: "100%",
         maxWidth: 760,
         alignSelf: "center",
-        paddingHorizontal: 10,
-        paddingTop: 8,
-        paddingBottom: 8,
+        paddingHorizontal: 12,
+        paddingTop: 6,
+        paddingBottom: 6,
         backgroundColor: brand.background,
       }}
     >
@@ -189,14 +208,14 @@ export function DashboardNav({
         style={{
           flexDirection: "row",
           backgroundColor: "white",
-          borderRadius: 24,
-          padding: 5,
+          borderRadius: 26,
+          padding: 4,
           borderWidth: settings.contrast ? 2 : 0,
           borderColor: "black",
           gap: 2,
         }}
       >
-        {items.map(({ label, id, icon }) => {
+        {items.map(({ label, id, icon, activeIcon }) => {
           const selected =
             tab === id || (tab === "behavior" && id === "family");
           return (
@@ -210,8 +229,8 @@ export function DashboardNav({
               style={({ pressed }) => ({
                 flex: 1,
                 minWidth: 0,
-                minHeight: 62,
-                paddingVertical: 8,
+                minHeight: 60,
+                paddingVertical: 6,
                 alignItems: "center",
                 justifyContent: "center",
                 gap: 4,
@@ -223,16 +242,18 @@ export function DashboardNav({
                 style={{
                   minWidth: 42,
                   height: 30,
-                  borderRadius: 12,
+                  borderRadius: 14,
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: selected ? brand.primary : "transparent",
+                  backgroundColor: selected
+                    ? brand.tints.purple
+                    : "transparent",
                 }}
               >
                 <Ionicons
-                  name={icon}
+                  name={selected ? activeIcon : icon}
                   size={22}
-                  color={selected ? "white" : brand.muted}
+                  color={selected ? brand.primary : brand.muted}
                   accessible={false}
                   aria-hidden={true}
                 />

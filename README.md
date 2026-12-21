@@ -156,3 +156,13 @@ Os testes de contrato usam um Supabase fictício interceptado para verificar a a
 Implementado no código: entrada **Sou criança**, gerenciamento pelo responsável em **Família → Acesso da criança**, provisionamento via Edge Function e migração `006_child_accounts.sql` com perfil `child`, isolamento por criança e revogação de sessões. A criança não informa e-mail pessoal; o Supabase usa um identificador técnico opaco criado pelo servidor. Senhas não são salvas nas tabelas do aplicativo.
 
 A ativação depende de Supabase configurado, migração, função/segredos e `EXPO_PUBLIC_CHILD_LOGIN_ENABLED=true`. Sem isso, a entrada fica explicitamente desabilitada e o demo não cria contas fictícias. O acesso delegado anterior é mantido até a ativação; o novo login passa a usar uma identidade própria e RLS, em vez da sessão do responsável. Guia e limites: [docs/child-login.md](docs/child-login.md). Verificação específica: `npm run test:child-auth`.
+
+## Design para celular
+
+Fundo marfim, cores da logo e cantos assimétricos compõem a identidade das áreas internas. O JPEG original permanece intacto; sua apresentação recebe um ajuste visual de brilho/contraste para integrar o fundo claro. O cabeçalho compacto mantém a logo e os controles de conta na mesma linha em 320 px. A Bíblia tem uma composição orbital própria, feita com Views e ícones já disponíveis, sem imagens remotas ou novas dependências. Essa decoração é removida com redução de estímulos, alto contraste, texto ampliado ou em telas muito estreitas.
+
+O Modo Kids reúne Meu dia, Minha voz (CAA), atividade de bondade e rotina em uma grade de duas colunas; texto ampliado transforma os atalhos em uma coluna. São acessos aos fluxos existentes, sem novas lições ou recompensas fictícias. Os relatos continuam destinados somente aos professores autorizados. As permissões e o bloqueio da troca para adultos nas contas infantis permanecem preservados.
+
+O início do professor mostra somente contagens derivadas dos dados disponíveis de crianças matriculadas, turmas e publicações. No acompanhamento, os botões ficam empilhados no celular e com texto ampliado. A navegação dos adultos permanece fora da área de rolagem, e a CAA calcula suas duas colunas com os mesmos espaços internos da página. O ScrollView ajusta o espaço do teclado no iOS.
+
+`tests/e2e/mobile-design.spec.ts` verifica os três perfis em 320 × 568, 430 × 932 e paisagem 844 × 390, ausência de sobreposição na Bíblia, limites horizontais dos botões, altura de toque, retorno dos atalhos infantis e combinações de preferências de acessibilidade. A validação Web não substitui testar teclado, safe areas, filtros visuais e leitores de tela em aparelhos iOS/Android.

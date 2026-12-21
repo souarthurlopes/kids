@@ -29,7 +29,7 @@ export default function CAA() {
   }, []);
   const speak = voice.speak;
   const mobile = width < 600;
-  const cardWidth = (Math.min(width, 1100) - (mobile ? 32 : 64) - 12) / 2;
+  const cardWidth = (Math.min(width, 1100) - (mobile ? 32 : 48) - 8) / 2;
   return (
     <Page title="Minha voz, do meu jeito 💬">
       <Txt>
@@ -101,7 +101,7 @@ export default function CAA() {
                     : c.category === "Emoções"
                       ? brand.tints.yellow
                       : brand.tints.purple,
-                borderWidth: a.settings.contrast ? 2 : 1,
+                borderWidth: a.settings.contrast ? 2 : 0,
                 borderColor: a.settings.contrast ? "black" : brand.border,
                 alignItems: "center",
                 justifyContent: "center",

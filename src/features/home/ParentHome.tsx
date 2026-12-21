@@ -9,6 +9,7 @@ import {
   ActionCard,
   ActionGrid,
 } from "../../components/navigation/DashboardNavigation";
+import { BibleCard } from "./BibleCard";
 
 export function ChildSwitcher({ onAdd }: { onAdd: () => void }) {
   const a = useApp();
@@ -25,7 +26,7 @@ export function ChildSwitcher({ onAdd }: { onAdd: () => void }) {
       style={{
         backgroundColor: "white",
         borderRadius: 20,
-        padding: 10,
+        padding: 8,
         flexDirection: "row",
         flexWrap: "wrap",
         gap: 8,
@@ -43,9 +44,9 @@ export function ChildSwitcher({ onAdd }: { onAdd: () => void }) {
           alignItems: "center",
           gap: 10,
           flexGrow: 1,
-          flexBasis: "54%",
+          flexBasis: "50%",
           minWidth: 0,
-          minHeight: 58,
+          minHeight: 52,
           padding: 4,
           opacity: pressed ? 0.7 : 1,
         })}
@@ -100,7 +101,7 @@ export function ChildSwitcher({ onAdd }: { onAdd: () => void }) {
               maxWidth: "100%",
               padding: 10,
               borderRadius: 14,
-              backgroundColor: brand.tints.purple,
+              backgroundColor: brand.background,
               flexDirection: "row",
               alignItems: "center",
               gap: 6,
@@ -186,19 +187,11 @@ export function ParentHome({
   return (
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: width >= 800 ? "row" : "column", gap: 12 }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flex: width >= 800 ? 1 : undefined, minWidth: 0 }}>
           <ChildSwitcher onAdd={onFamily} />
         </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <ActionCard
-            horizontal
-            featured
-            title="Bíblia"
-            description="Leia ou ouça, no seu ritmo."
-            icon="book-outline"
-            accessibilityLabel="Abrir Bíblia"
-            onPress={() => router.push("/bible")}
-          />
+        <View style={{ flex: width >= 800 ? 1 : undefined, minWidth: 0 }}>
+          <BibleCard />
         </View>
       </View>
       <Txt

@@ -10,7 +10,7 @@ export const brand = {
   primary: "#633575",
   ink: "#29243A",
   muted: "#62596C",
-  background: "#EDEDED",
+  background: "#F8F5EF",
   surface: "#FFFFFF",
   border: "#E7DEEC",
   tints: {
@@ -20,6 +20,15 @@ export const brand = {
     purple: "#F3EAF7",
     turquoise: "#E7F7F6",
   },
+} as const;
+
+/** Shared mobile rhythm: compact spacing, generous touch targets. */
+export const layout = {
+  pageInset: 16,
+  gap: 12,
+  radius: 22,
+  touch: 48,
+  contentWidth: 1100,
 } as const;
 
 /** Compatibilidade com os componentes da primeira versão. */

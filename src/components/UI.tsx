@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { useApp } from "../context/AppContext";
-import { palette, brand } from "../theme/brand";
+import { palette, brand, layout } from "../theme/brand";
 import { BrandLogo } from "./BrandLogo";
 export { palette, brand };
 export function Txt({
@@ -107,7 +107,7 @@ export function Button({
           minHeight: 50,
           minWidth: 0,
           maxWidth: "100%",
-          borderRadius: 15,
+          borderRadius: 16,
           paddingVertical: 12,
           paddingHorizontal: 16,
           justifyContent: "center",
@@ -159,14 +159,17 @@ export function Page({
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      automaticallyAdjustKeyboardInsets
       stickyHeaderIndices={[0]}
       style={{ flex: 1, backgroundColor: brand.background }}
       contentContainerStyle={{
         width: "100%",
         maxWidth: 1100,
         alignSelf: "center",
-        padding: width < 600 ? 14 : 24,
-        gap: 12,
+        padding: width < 600 ? layout.pageInset : 24,
+        paddingTop: width < 600 ? 4 : 12,
+        gap: layout.gap,
         paddingBottom: 24,
       }}
     >
@@ -178,6 +181,7 @@ export function Page({
             justifyContent: "space-between",
             flexWrap: "wrap",
             backgroundColor: brand.background,
+            paddingVertical: 4,
           },
         ]}
       >
@@ -203,7 +207,7 @@ export const s = StyleSheet.create({
   card: {
     padding: 16,
     gap: 8,
-    borderRadius: 18,
+    borderRadius: layout.radius,
     backgroundColor: "white",
     borderWidth: 0,
     minWidth: 0,

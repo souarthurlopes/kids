@@ -22,6 +22,9 @@ import {
 } from "../src/components/navigation/DashboardNavigation";
 import { ProfileMenu } from "../src/components/navigation/ProfileMenu";
 import { ParentHome, ChildSwitcher } from "../src/features/home/ParentHome";
+import { BibleCard } from "../src/features/home/BibleCard";
+import { KidsHome } from "../src/features/home/KidsHome";
+import { TeacherOverview } from "../src/features/home/TeacherOverview";
 export default function Home() {
   const a = useApp();
   const { width } = useWindowDimensions();
@@ -76,7 +79,7 @@ export default function Home() {
   return (
     <View style={{ flex: 1, backgroundColor: brand.background }}>
       <Page
-        key={tab}
+        key={`${a.role}:${tab}`}
         back={tab !== "home"}
         onBack={() => setTab("home")}
         headerRight={
@@ -154,17 +157,8 @@ export default function Home() {
             onLessons={() => setTab("lessons")}
           />
         )}
-        {tab === "home" && !parentHome && (
-          <ActionCard
-            horizontal
-            title="Bíblia"
-            description="Leia ou ouça a Palavra de Deus."
-            icon="book-outline"
-            tint={brand.tints.turquoise}
-            accessibilityLabel="Abrir Bíblia"
-            onPress={() => router.push("/bible")}
-          />
-        )}
+        {tab === "home" && kids && <KidsHome />}
+        {tab === "home" && a.role === "teacher" && <TeacherOverview />}
         {a.role === "parent" && !parentHome && (
           <ChildSwitcher onAdd={() => setTab("family")} />
         )}
@@ -195,6 +189,7 @@ export default function Home() {
             )}
           </View>
         )}
+        {tab === "home" && a.role === "teacher" && <BibleCard />}
         {a.role === "parent" && tab === "family" && (
           <ActionGrid>
             <ActionCard
@@ -221,17 +216,6 @@ export default function Home() {
               onPress={() => setTab("behavior")}
             />
           </ActionGrid>
-        )}
-        {kids && child && tab === "home" && (
-          <ActionCard
-            horizontal
-            title="Como foi seu dia?"
-            description="Conte aos professores como você está."
-            icon="happy-outline"
-            tint={brand.tints.blue}
-            accessibilityLabel="Contar como foi meu dia"
-            onPress={() => router.push("/my-day")}
-          />
         )}
         {a.role === "parent" && (tab === "family" || tab === "behavior") && (
           <View accessibilityRole="tablist" style={s.row}>
