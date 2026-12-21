@@ -479,7 +479,11 @@ export default function Home() {
                 />
               </View>
             ))}
-            <Txt>As preferências são individuais para cada criança.</Txt>
+            <Txt>
+              O visual do acompanhamento é o mesmo para todas as crianças. Estes
+              ajustes também são aplicados ao Modo Kids da criança selecionada.
+              Voz e cartões continuam individuais.
+            </Txt>
             <Txt style={{ fontWeight: "800", fontSize: 18 }}>Voz e leitura</Txt>
             <VoiceSettings />
             <Card>

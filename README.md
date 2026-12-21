@@ -159,6 +159,8 @@ A ativação depende de Supabase configurado, migração, função/segredos e `E
 
 ## Design para celular
 
+O acompanhamento de pais/professores usa um visual único ao trocar a criança selecionada. As preferências visuais do adulto ficam somente neste dispositivo, em `powerkids.adult-appearance.v1` (três booleanos, sem dados pessoais). Na primeira abertura do demo, usa o padrão já salvo da Lia como referência. Acessibilidade do Modo Kids, voz e cartões continuam individuais. Alterar voz ou vocabulário não sobrescreve as preferências visuais da criança com as do adulto. A tela Mais explica quais ajustes são compartilhados no acompanhamento e aplicados à criança selecionada.
+
 Fundo marfim, cores da logo e cantos assimétricos compõem a identidade das áreas internas. O JPEG original permanece intacto; sua apresentação recebe um ajuste visual de brilho/contraste para integrar o fundo claro. O cabeçalho compacto mantém a logo e os controles de conta na mesma linha em 320 px. A Bíblia tem uma composição orbital própria, feita com Views e ícones já disponíveis, sem imagens remotas ou novas dependências. Essa decoração é removida com redução de estímulos, alto contraste, texto ampliado ou em telas muito estreitas.
 
 O Modo Kids reúne Meu dia, Minha voz (CAA), atividade de bondade e rotina em uma grade de duas colunas; texto ampliado transforma os atalhos em uma coluna. São acessos aos fluxos existentes, sem novas lições ou recompensas fictícias. Os relatos continuam destinados somente aos professores autorizados. As permissões e o bloqueio da troca para adultos nas contas infantis permanecem preservados.

@@ -54,6 +54,15 @@ const defaults: Settings = {
   cards: [],
   categories: [],
 };
+type Appearance = Pick<Settings, "contrast" | "quiet" | "large">;
+const appearanceKey = "powerkids.adult-appearance.v1";
+function appearanceOf(value?: Partial<Appearance> | null): Appearance {
+  return {
+    contrast: typeof value?.contrast === "boolean" ? value.contrast : false,
+    quiet: typeof value?.quiet === "boolean" ? value.quiet : false,
+    large: typeof value?.large === "boolean" ? value.large : false,
+  };
+}
 type State = {
   refreshLessons: () => Promise<void>;
   lessonPlans: LessonPlan[];
@@ -116,13 +125,21 @@ export function AppProvider({
   const [lessonPlans, setLessonPlans] = useState<LessonPlan[]>([]);
   const [classes, setClasses] = useState<{ id: string; name: string }[]>([]);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
+  const [adultAppearance, setAdultAppearance] =
+    useState<Appearance>(appearanceOf);
   const publishedLessons = publishedForChild(
     lessonPlans,
     selected,
     enrollments,
     demo,
   );
-  const settings = { ...defaults, ...prefs[selected] };
+  // Adult screens keep one visual identity when the followed child changes.
+  // Voice, vocabulary and the child's own Kids accessibility stay individual.
+  const settings = {
+    ...defaults,
+    ...prefs[selected],
+    ...(role === "child" ? {} : adultAppearance),
+  };
   const activeAccount = useRef<string | null>(null);
   const accountLoad = useRef(0);
   const [childSessionEnded, setChildSessionEnded] = useState(false);
@@ -130,6 +147,19 @@ export function AppProvider({
   useEffect(() => {
     async function restore() {
       try {
+        let appearanceRestored = false;
+        try {
+          const rawAppearance = await AsyncStorage.getItem(appearanceKey);
+          if (rawAppearance) {
+            const value = JSON.parse(rawAppearance);
+            if (value && typeof value === "object" && !Array.isArray(value)) {
+              setAdultAppearance(appearanceOf(value));
+              appearanceRestored = true;
+            }
+          }
+        } catch {
+          // Appearance must never prevent restoring a protected session.
+        }
         const lock = supabase ? await readKidsLock() : null;
         const savedSession = supabase
           ? (await supabase.auth.getSession()).data.session
@@ -163,6 +193,8 @@ export function AppProvider({
           setChildren(d.children || initialChildren);
           setDone(d.done || []);
           setPrefs(d.preferences || {});
+          if (!appearanceRestored)
+            setAdultAppearance(appearanceOf(d.preferences?.["demo-lia"]));
           setAttendance(d.attendance || []);
           setObservations(d.observations || []);
           setLessonPlans((d.lessonPlans || []).map(normalizePlan));
@@ -175,6 +207,12 @@ export function AppProvider({
     }
     void restore();
   }, []);
+  useEffect(() => {
+    if (!ready) return;
+    AsyncStorage.setItem(appearanceKey, JSON.stringify(adultAppearance)).catch(
+      () => setError("Não foi possível salvar o visual neste dispositivo."),
+    );
+  }, [ready, adultAppearance]);
   useEffect(() => {
     if (ready && demo)
       AsyncStorage.setItem(
@@ -410,7 +448,19 @@ export function AppProvider({
   }
   function updateSettings(s: Partial<Settings>) {
     if (!selected) return;
-    const next = { ...settings, ...s };
+    const next = { ...defaults, ...prefs[selected], ...s };
+    if (
+      role !== "child" &&
+      (s.contrast !== undefined ||
+        s.quiet !== undefined ||
+        s.large !== undefined)
+    ) {
+      setAdultAppearance((previous) => ({
+        contrast: s.contrast ?? previous.contrast,
+        quiet: s.quiet ?? previous.quiet,
+        large: s.large ?? previous.large,
+      }));
+    }
     setPrefs((v) => ({ ...v, [selected]: next }));
     if (!demo && supabase && !independentChild)
       supabase
