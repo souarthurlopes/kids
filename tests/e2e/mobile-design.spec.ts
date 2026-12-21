@@ -2,30 +2,41 @@ import { expect, test, Page } from "@playwright/test";
 import { selectProfile } from "./helpers";
 
 async function expectComfortableControls(page: Page) {
-  const controls = page.getByRole("button");
-  for (const control of await controls.all()) {
-    const box = await control.boundingBox();
-    if (!box || box.width === 0 || box.height === 0) continue;
-    // Category strips scroll horizontally inside their own viewport.
-    const horizontalStrip = await control.evaluate((el) => {
-      let parent = el.parentElement;
+  const boxes = await page.getByRole("button").evaluateAll((controls) =>
+    controls.map((control) => {
+      const { x, width, height } = control.getBoundingClientRect();
+      let parent = control.parentElement;
+      let horizontalStrip = false;
       while (parent) {
         if (
           ["auto", "scroll"].includes(getComputedStyle(parent).overflowX) &&
           parent.scrollWidth > parent.clientWidth + 1
-        )
-          return true;
+        ) {
+          horizontalStrip = true;
+          break;
+        }
         parent = parent.parentElement;
       }
-      return false;
-    });
-    if (!horizontalStrip) {
-      expect(box.x).toBeGreaterThanOrEqual(-1);
-      expect(box.x + box.width).toBeLessThanOrEqual(
+      return {
+        x,
+        width,
+        height,
+        horizontalStrip,
+        label:
+          control.getAttribute("aria-label") || control.textContent || "Botão",
+      };
+    }),
+  );
+  for (const box of boxes) {
+    if (box.width === 0 || box.height === 0) continue;
+    // Category strips scroll horizontally inside their own viewport.
+    if (!box.horizontalStrip) {
+      expect(box.x, box.label).toBeGreaterThanOrEqual(-1);
+      expect(box.x + box.width, box.label).toBeLessThanOrEqual(
         page.viewportSize()!.width + 1,
       );
     }
-    expect(box.height).toBeGreaterThanOrEqual(48);
+    expect(box.height, box.label).toBeGreaterThanOrEqual(48);
   }
   expect(
     await page.evaluate(
@@ -38,6 +49,7 @@ test("inícios cabem em celular pequeno e paisagem, sem esconder navegação", a
   page,
 }, info) => {
   test.skip(info.project.name !== "mobile", "Matriz de tamanhos mobile");
+  test.slow(); // Three viewports, each covering all profiles and the classroom.
   for (const viewport of [
     { width: 320, height: 568 },
     { width: 430, height: 932 },
