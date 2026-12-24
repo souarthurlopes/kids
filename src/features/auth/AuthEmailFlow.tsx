@@ -72,6 +72,7 @@ export function AuthEmailFlow({
         mode,
         fields,
         Linking.createURL("/reset-password"),
+        Linking.createURL("/auth"),
       );
       if (result.authenticated) {
         const finished = await onAuthenticated();

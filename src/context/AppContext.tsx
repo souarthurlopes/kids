@@ -164,25 +164,28 @@ export function AppProvider({
         const savedSession = supabase
           ? (await supabase.auth.getSession()).data.session
           : null;
-        const session =
-          childAuthConfigured ||
-          savedSession?.user.app_metadata?.powerkids_child === true
-            ? savedSession
-            : null;
+        const session = savedSession;
         if (lock || session) {
-          // Never mount adult routes while restoring a real Kids session.
-          setDemo(false);
-          changeRole("child");
-          setChildren([]);
-          setSelected(lock?.childId || "");
-          if ((session && !lock) || lock?.independent) setAccountRole("child");
+          const independentRestore =
+            session?.user.app_metadata?.powerkids_child === true ||
+            !!lock?.independent;
+          const kidsRestore = !!lock || independentRestore;
+          if (kidsRestore) {
+            // Never mount adult routes while restoring a real Kids session.
+            setDemo(false);
+            changeRole("child");
+            setChildren([]);
+            setSelected(lock?.childId || "");
+            if (independentRestore) setAccountRole("child");
+          }
           try {
             await loadAccount();
           } catch {
-            if ((session && !lock) || lock?.independent)
-              setChildSessionEnded(true);
+            if (independentRestore) setChildSessionEnded(true);
             setError(
-              "Não foi possível restaurar o Modo Kids. Confira a conexão e tente novamente.",
+              kidsRestore
+                ? "Não foi possível restaurar o Modo Kids. Confira a conexão e tente novamente."
+                : "Não foi possível restaurar sua conta. Entre novamente.",
             );
           }
           return;

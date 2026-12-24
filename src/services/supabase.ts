@@ -3,9 +3,11 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+export const appSchema = process.env.EXPO_PUBLIC_SUPABASE_SCHEMA || "public";
 export const supabase =
   url && key
     ? createClient(url, key, {
+        db: { schema: appSchema },
         auth: {
           storage: AsyncStorage,
           autoRefreshToken: true,

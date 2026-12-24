@@ -59,7 +59,7 @@ export type EmailAuthClient = {
     signUp: (fields: {
       email: string;
       password: string;
-      options: { data: { name: string } };
+      options: { data: { name: string }; emailRedirectTo?: string };
     }) => Promise<AuthResult>;
     resetPasswordForEmail: (
       email: string,
@@ -72,6 +72,7 @@ export async function submitEmailAuth(
   mode: EmailMode,
   fields: EmailFields,
   redirectTo: string,
+  confirmationRedirectTo?: string,
 ) {
   const errors = validateEmailFields(mode, fields);
   if (Object.keys(errors).length) throw Error(Object.values(errors)[0]);
@@ -94,7 +95,12 @@ export async function submitEmailAuth(
       ? await client.auth.signUp({
           email,
           password: fields.password!,
-          options: { data: { name: fields.name!.trim() } },
+          options: {
+            data: { name: fields.name!.trim() },
+            ...(confirmationRedirectTo
+              ? { emailRedirectTo: confirmationRedirectTo }
+              : {}),
+          },
         })
       : await client.auth.signInWithPassword({
           email,

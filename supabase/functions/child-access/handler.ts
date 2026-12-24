@@ -11,6 +11,7 @@ export type ChildAccessConfig = {
   emailDomain: string;
   rateSalt: string;
   origins: string[];
+  schema?: string;
 };
 class Failure extends Error {
   constructor(
@@ -84,6 +85,12 @@ export function createChildAccessHandler(
           Authorization: `Bearer ${bearer}`,
           "Content-Type": "application/json",
           Prefer: "return=representation",
+          ...(path.startsWith("/rest/v1/")
+            ? {
+                "Accept-Profile": config.schema || "public",
+                "Content-Profile": config.schema || "public",
+              }
+            : {}),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         signal: AbortSignal.timeout(10_000),

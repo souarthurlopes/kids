@@ -6,6 +6,7 @@ export type VoiceServerConfig = {
   caaVoice: string;
   bibleVoice: string;
   allowedOrigins: string[];
+  schema?: string;
 };
 const MAX_TEXT = 1800;
 const MAX_AUDIO = 1_500_000;
@@ -101,6 +102,8 @@ export function createVoiceHandler(
               apikey: config.anonKey,
               Authorization: token,
               "Content-Type": "application/json",
+              "Accept-Profile": config.schema || "public",
+              "Content-Profile": config.schema || "public",
             },
             signal: AbortSignal.timeout(5000),
           },
@@ -111,7 +114,11 @@ export function createVoiceHandler(
         const prefs = await requestFetch(
           `${config.supabaseUrl}/rest/v1/child_preferences?child_id=eq.${childId}&select=settings`,
           {
-            headers: { apikey: config.anonKey, Authorization: token },
+            headers: {
+              apikey: config.anonKey,
+              Authorization: token,
+              "Accept-Profile": config.schema || "public",
+            },
             signal: AbortSignal.timeout(5000),
           },
         );
@@ -127,6 +134,8 @@ export function createVoiceHandler(
             apikey: config.serviceKey,
             Authorization: `Bearer ${config.serviceKey}`,
             "Content-Type": "application/json",
+            "Accept-Profile": config.schema || "public",
+            "Content-Profile": config.schema || "public",
           },
           body: JSON.stringify({
             p_user: user.id,

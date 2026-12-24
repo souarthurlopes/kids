@@ -25,12 +25,17 @@ function session() {
   };
 }
 async function api(page: Page, failLogin = false, denyUser = false) {
-  const calls: { path: string; body: any; url: string }[] = [];
+  const calls: { path: string; body: any; url: string; schema?: string }[] = [];
   await page.route("https://auth-fixture.invalid/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const body = request.postDataJSON();
-    calls.push({ path: url.pathname, body, url: url.href });
+    calls.push({
+      path: url.pathname,
+      body,
+      url: url.href,
+      schema: request.headers()["accept-profile"],
+    });
     let data: unknown = [];
     let status = 200;
     if (url.pathname === "/auth/v1/token") {
@@ -136,6 +141,9 @@ test("cadastro aguarda confirmação, sem escolher função; recuperação envia
   await expect(page.getByRole("alert")).toContainText("Confira seu e-mail");
   const signup = calls.find((c) => c.path === "/auth/v1/signup")!;
   expect(signup.body.data).toEqual({ name: "Responsável de teste" });
+  expect(new URL(signup.url).searchParams.get("redirect_to")).toBe(
+    "http://127.0.0.1:3001/auth",
+  );
   expect(
     await page.evaluate(() =>
       localStorage.getItem("powerkids.auth.last-method.v1"),
@@ -159,6 +167,26 @@ test("cadastro aguarda confirmação, sem escolher função; recuperação envia
     "http://127.0.0.1:3001/reset-password",
   );
 });
+test("confirmação PKCE em /auth troca o código, verifica o perfil e remove o código da URL", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "sb-auth-fixture-auth-token-code-verifier",
+      JSON.stringify("verificador-sintetico-de-teste"),
+    ),
+  );
+  const calls = await api(page);
+  await page.goto("/auth?code=confirmacao-sintetica");
+  await expect(
+    page.getByRole("button", { name: "Minha conta", exact: true }),
+  ).toBeVisible();
+  expect(calls.find((c) => c.path === "/auth/v1/token")?.body).toMatchObject({
+    auth_code: "confirmacao-sintetica",
+    code_verifier: "verificador-sintetico-de-teste",
+  });
+  await expect(page).toHaveURL("http://127.0.0.1:3001/");
+});
 test("sessão persistida é verificada pelo servidor antes de redirecionar", async ({
   page,
 }) => {
@@ -173,6 +201,26 @@ test("sessão persistida é verificada pelo servidor antes de redirecionar", asy
   ).toBeVisible();
   expect(calls.some((c) => c.path === "/auth/v1/user")).toBe(true);
   expect(calls.some((c) => c.path === "/rest/v1/profiles")).toBe(true);
+});
+test("abrir o início restaura a conta real no schema configurado sem voltar para o demo", async ({
+  page,
+}) => {
+  const calls = await api(page);
+  await page.addInitScript(
+    (value) =>
+      localStorage.setItem("sb-auth-fixture-auth-token", JSON.stringify(value)),
+    session(),
+  );
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Minha conta", exact: true }),
+  ).toBeVisible();
+  expect(calls.find((call) => call.path === "/rest/v1/profiles")?.schema).toBe(
+    "power_kids",
+  );
+  await expect(
+    page.getByText("Seu espaço de acompanhamento.", { exact: true }),
+  ).toBeVisible();
 });
 
 test("sessão local rejeitada pelo servidor não abre uma conta", async ({

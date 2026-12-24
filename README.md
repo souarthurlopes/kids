@@ -30,6 +30,8 @@ Logo original JPEG 1280 × 720 em `assets/brand/power-kids-original.jpeg`, extra
 
 ## Supabase
 
+**Projeto Kids publicado:** a integração usa `power_kids`, preservando a estrutura antiga de `public`. As migrações de implantação já foram aplicadas. Consulte [a configuração real, as URLs de autenticação e os limites](docs/supabase-production.md) antes de alterar o banco. As instruções genéricas abaixo são para projetos novos com a estrutura original em `public`.
+
 Copie `.env.example` para `.env` e informe URL e chave pública anon do seu projeto. Nunca use `service_role` no aplicativo. Configure as URLs de recuperação Web `/reset-password` e `powerkids://reset-password` no Supabase. Recuperação PKCE deve abrir no navegador/dispositivo que fez a solicitação. SMTP e confirmação de e-mail exigem configuração do projeto.
 
 **Projeto novo:** execute `supabase/migrations/001_initial.sql`, depois `supabase/migrations/002_publish_lessons.sql` e `supabase/migrations/003_school_reports.sql` e `supabase/migrations/004_daily_family_updates.sql`. **Banco anterior:** não execute essa migração como atualização; compare o esquema antes. Não foi aplicada nenhuma migração remota nesta entrega.

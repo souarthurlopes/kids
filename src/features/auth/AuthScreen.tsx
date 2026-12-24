@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import * as Linking from "expo-linking";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { useApp } from "../../context/AppContext";
@@ -75,6 +76,29 @@ export function AuthScreen({
     async function restore() {
       if (!supabase) return;
       try {
+        const initialUrl = await Linking.getInitialURL();
+        if (!active) return;
+        const callback = initialUrl ? new URL(initialUrl) : null;
+        const code = callback?.searchParams.get("code");
+        const authCallback =
+          callback &&
+          (callback.pathname.endsWith("/auth") || callback.hostname === "auth");
+        if (authCallback && callback.searchParams.get("error")) {
+          setNotice(
+            "O link de confirmação expirou ou não é válido. Tente entrar novamente.",
+          );
+        }
+        if (authCallback && code) {
+          const exchanged = await supabase.auth.exchangeCodeForSession(code);
+          if (Platform.OS === "web")
+            window.history.replaceState(null, "", window.location.pathname);
+          if (exchanged.error) {
+            setNotice(
+              "O link de confirmação expirou ou não é válido. Tente entrar novamente.",
+            );
+            return;
+          }
+        }
         const { data, error } = await supabase.auth.getSession();
         if (error) throw error;
         if (data.session && active) {

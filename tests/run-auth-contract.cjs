@@ -17,6 +17,7 @@ const build = spawnSync(
       EXPO_NO_DOTENV: "1",
       EXPO_PUBLIC_SUPABASE_URL: "https://auth-fixture.invalid",
       EXPO_PUBLIC_SUPABASE_ANON_KEY: "fixture-public-anon-key",
+      EXPO_PUBLIC_SUPABASE_SCHEMA: "power_kids",
     },
   },
 );
