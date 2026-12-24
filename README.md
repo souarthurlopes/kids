@@ -87,7 +87,7 @@ Em contas reais, a lista é atualizada ao voltar à tela e também pelo botão A
 
 ## Autenticação com identidade Power Kids
 
-A rota `/auth` tem composição original com Bíblia, jardim e família, logo integrada e entrada única por e-mail. Login, cadastro de responsável e recuperação ficam na segunda etapa. Sessões válidas são verificadas ao abrir essa rota e redirecionam para o app. O indicador Último acesso guarda somente o método usado. A arquitetura, os testes e as limitações estão em [docs/authentication.md](docs/authentication.md).
+A rota `/auth` usa uma capa original com três crianças em 3D compartilhando uma Bíblia, um jardim e um pequeno foguete nas cores da marca. A imagem local `assets/brand/power-kids-cover-3d.png` é exibida inteira, sem recortar os personagens, e a logo original permanece separada da arte para manter sua fidelidade. A entrada única por e-mail, o cadastro e a recuperação ficam preservados. Sessões válidas são verificadas ao abrir essa rota e redirecionam para o app. O indicador Último acesso guarda somente o método usado. A arquitetura, os testes e as limitações estão em [docs/authentication.md](docs/authentication.md).
 
 Apple/Google permanecem ocultos porque não possuem integração configurada. Sem Supabase, o envio dos formulários é desabilitado e a demonstração continua disponível. Os links legais dependem de `EXPO_PUBLIC_TERMS_URL` e `EXPO_PUBLIC_PRIVACY_URL` com documentos HTTPS aprovados; enquanto ausentes, a tela informa publicação pendente. Nenhum serviço externo ou documento legal foi simulado.
 

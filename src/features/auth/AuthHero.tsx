@@ -46,7 +46,9 @@ export function AuthHero({
           (theme.hero.image ? (
             <Image
               source={theme.hero.image}
-              resizeMode="cover"
+              accessible={!!theme.hero.imageDescription}
+              accessibilityLabel={theme.hero.imageDescription}
+              resizeMode="contain"
               style={{ width, height: height - 88 - top }}
             />
           ) : (
@@ -67,7 +69,7 @@ export function AuthHero({
           right: 0,
           bottom: 0,
           width: "100%",
-          height: 60,
+          height: Math.min(48, Math.max(18, (height - 88 - top) * 0.12)),
           tintColor: theme.colors.paper,
         }}
       />

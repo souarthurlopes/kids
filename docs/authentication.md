@@ -6,6 +6,8 @@ A rota `/auth` usa a logo original e uma ilustração autoral feita com formas n
 
 `src/features/auth/theme.ts` centraliza nome, logo, composição ou imagem alternativa, cores, tipografia, provedores, duração de animações e URLs legais. `AuthScreen` organiza `AuthHero`, `AuthBrand`, `AuthProviderButton`, `AuthEmailFlow`, `LastLoginIndicator`, `AuthLegalFooter` e `AuthTransition`. Não foram adicionadas dependências.
 
+A capa atual usa `power-kids-cover-3d.png`, arte original gerada para o Power Kids, com crianças em 3D, Bíblia, jardim e foguete. O asset fica no próprio app, sem depender de um serviço de geração em tempo de execução. `AuthHero` usa enquadramento `contain` para preservar todos os personagens em telas pequenas, descrição acessível da cena e transição para o fundo marfim. A composição nativa `PowerKidsArtwork` continua disponível como opção do tema. A arte não é mostrada na etapa compacta de formulário; a logo e os controles permanecem acessíveis com o teclado aberto.
+
 Animações de 320 ms respeitam a redução de movimento do sistema e a preferência de redução de estímulos do app. Texto ampliado e alto contraste também são aplicados. A tela inicial adapta a composição para aproximadamente 46–54% da altura e mantém o rodapé abaixo dos controles. Formulários podem rolar para acomodar campos, texto ampliado e teclado. Safe areas e ajuste de teclado do iOS usam os recursos existentes do React Native. O app continua usando o tema claro existente.
 
 ## Fluxos disponíveis

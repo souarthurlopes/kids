@@ -13,7 +13,12 @@ export function AuthBrand({
     <View
       style={{ alignSelf: "flex-start", backgroundColor: theme.colors.paper }}
     >
-      <View style={{ mixBlendMode: "darken" }}>
+      <View
+        style={{
+          mixBlendMode: "darken",
+          filter: "brightness(1.06) contrast(1.08)",
+        }}
+      >
         <Image
           accessible
           accessibilityLabel={theme.name}

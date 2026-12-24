@@ -34,6 +34,7 @@ export type AuthTheme = {
   hero: {
     Artwork: ComponentType<ArtworkProps>;
     image?: ImageSourcePropType;
+    imageDescription?: string;
     ratio: number;
   };
   providers: ReadonlyArray<{ id: AuthMethod; label: string; enabled: boolean }>;
@@ -66,7 +67,13 @@ export const authTheme: AuthTheme = {
     caption: 12,
     heading: 28,
   },
-  hero: { Artwork: PowerKidsArtwork, ratio: 0.54 },
+  hero: {
+    Artwork: PowerKidsArtwork,
+    image: require("../../../assets/brand/power-kids-cover-3d.png"),
+    imageDescription:
+      "Três crianças em 3D compartilham uma Bíblia em um jardim acolhedor.",
+    ratio: 0.54,
+  },
   providers: [
     { id: "apple", label: "Continuar com Apple", enabled: false },
     { id: "google", label: "Continuar com Google", enabled: false },
