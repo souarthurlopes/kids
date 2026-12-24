@@ -16,6 +16,8 @@ import { router } from "expo-router";
 import { useApp } from "../../context/AppContext";
 import { supabase } from "../../services/supabase";
 import { AuthHero } from "./AuthHero";
+import { AuthBackdrop } from "./AuthBackdrop";
+import { AuthBrand } from "./AuthBrand";
 import { AuthTransition, useAuthMotion } from "./AuthTransition";
 import { AuthProviderButton, MailIcon } from "./AuthProviderButton";
 import { AuthLegalFooter } from "./AuthLegalFooter";
@@ -135,12 +137,14 @@ export function AuthScreen({
       return false;
     }
   }
-  const heroHeight = emailFlow
-    ? insets.top + 94
-    : Math.max(
-        220,
-        Math.min(height * (height < 700 ? 0.46 : theme.hero.ratio), 540),
-      );
+  const fullscreen = !!theme.hero.fullscreen && !!theme.hero.image;
+  const heroHeight =
+    emailFlow || fullscreen
+      ? insets.top + 94
+      : Math.max(
+          220,
+          Math.min(height * (height < 700 ? 0.46 : theme.hero.ratio), 540),
+        );
   const providers = theme.providers.filter(
     (p) =>
       p.enabled &&
@@ -151,11 +155,43 @@ export function AuthScreen({
       style={{ flex: 1, backgroundColor: theme.colors.paper }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
+      {fullscreen && (
+        <AuthBackdrop
+          theme={theme}
+          width={width}
+          height={height}
+          form={emailFlow}
+          contrast={a.settings.contrast}
+          quiet={a.settings.quiet}
+        />
+      )}
+      {fullscreen && !emailFlow && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: Math.max(0, (width - 600) / 2) + 24,
+            top: insets.top + 8,
+            mixBlendMode: "multiply",
+          }}
+        >
+          <AuthTransition
+            theme={theme}
+            motion={motion}
+            delay={theme.animation.stagger}
+          >
+            <AuthBrand theme={theme} overlay />
+          </AuthTransition>
+        </View>
+      )}
       <ScrollView
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         contentInsetAdjustmentBehavior="never"
-        style={{ flex: 1, backgroundColor: theme.colors.paper }}
+        style={{
+          flex: 1,
+          backgroundColor: fullscreen ? "transparent" : theme.colors.paper,
+        }}
         contentContainerStyle={{
           minHeight: height,
           width: "100%",
@@ -170,6 +206,8 @@ export function AuthScreen({
           top={insets.top}
           motion={motion}
           compact={emailFlow}
+          overlay={fullscreen}
+          hideBrand={fullscreen && !emailFlow}
           onExit={
             checking
               ? undefined
@@ -180,9 +218,10 @@ export function AuthScreen({
           style={{
             flex: 1,
             paddingHorizontal: width < 360 ? 20 : 28,
-            paddingTop: emailFlow ? 0 : 8,
+            paddingTop: emailFlow ? 0 : fullscreen ? 0 : 8,
             paddingBottom: Math.max(insets.bottom, 12),
-            justifyContent: "space-between",
+            justifyContent:
+              fullscreen && !emailFlow ? "flex-end" : "space-between",
             gap: 16,
           }}
         >
@@ -214,6 +253,15 @@ export function AuthScreen({
                   fontWeight: "700",
                   letterSpacing: 1.4,
                   color: theme.colors.muted,
+                  ...(fullscreen
+                    ? {
+                        alignSelf: "flex-start",
+                        backgroundColor: "#F8F5EFF2",
+                        paddingHorizontal: 10,
+                        paddingVertical: 4,
+                        borderRadius: 8,
+                      }
+                    : {}),
                 }}
               >
                 PAIS E PROFESSORES
@@ -303,7 +351,9 @@ export function AuthScreen({
                     alignItems: "center",
                     justifyContent: "center",
                     borderRadius: 16,
-                    backgroundColor: theme.colors.paper,
+                    backgroundColor: fullscreen
+                      ? "#F8F5EFF2"
+                      : theme.colors.paper,
                     opacity: pressed ? 0.65 : 1,
                   })}
                 >
@@ -332,6 +382,8 @@ export function AuthScreen({
                     minHeight: 48,
                     justifyContent: "center",
                     alignItems: "center",
+                    borderRadius: 16,
+                    backgroundColor: fullscreen ? "#F8F5EFF2" : "transparent",
                     opacity: pressed ? 0.65 : 1,
                   })}
                 >
@@ -360,6 +412,13 @@ export function AuthScreen({
                 color: theme.colors.error,
                 fontSize: Math.round(theme.typography.body * 0.8125),
                 lineHeight: Math.ceil(theme.typography.body * 1.25),
+                ...(fullscreen
+                  ? {
+                      backgroundColor: "#F8F5EFF2",
+                      padding: 10,
+                      borderRadius: 12,
+                    }
+                  : {}),
               }}
             >
               {notice}

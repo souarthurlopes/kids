@@ -1,14 +1,14 @@
 # Autenticação Power Kids
 
-A rota `/auth` usa a logo original e uma ilustração autoral feita com formas nativas: Bíblia aberta, caminho, jardim e família. O fundo continua até os controles, sem cartão flutuante. A máscara local `assets/brand/auth-fade.png` tem apenas transparência vertical; não contém uma nova versão da logo.
+A rota `/auth` usa a logo original sobre um cenário em 3D que ocupa a tela inteira. Os botões e formulários são controles reais sobrepostos à imagem, sem painel branco separando a capa. A máscara local `assets/brand/auth-fade.png` tem apenas transparência vertical e ajuda na leitura; não contém uma nova versão da logo.
 
 ## Componentes e tema
 
-`src/features/auth/theme.ts` centraliza nome, logo, composição ou imagem alternativa, cores, tipografia, provedores, duração de animações e URLs legais. `AuthScreen` organiza `AuthHero`, `AuthBrand`, `AuthProviderButton`, `AuthEmailFlow`, `LastLoginIndicator`, `AuthLegalFooter` e `AuthTransition`. Não foram adicionadas dependências.
+`src/features/auth/theme.ts` centraliza nome, logo, composição ou imagem alternativa, cores, tipografia, provedores, duração de animações e URLs legais. `hero.fullscreen` ativa o cenário imersivo. `AuthScreen` organiza `AuthBackdrop`, `AuthHero`, `AuthBrand`, `AuthProviderButton`, `AuthEmailFlow`, `LastLoginIndicator`, `AuthLegalFooter` e `AuthTransition`. Não foram adicionadas dependências.
 
-A capa atual usa `power-kids-cover-3d.png`, arte original gerada para o Power Kids, com crianças em 3D, Bíblia, jardim e foguete. O asset fica no próprio app, sem depender de um serviço de geração em tempo de execução. `AuthHero` usa enquadramento `contain` para preservar todos os personagens em telas pequenas, descrição acessível da cena e transição para o fundo marfim. A composição nativa `PowerKidsArtwork` continua disponível como opção do tema. A arte não é mostrada na etapa compacta de formulário; a logo e os controles permanecem acessíveis com o teclado aberto.
+A capa usa `power-kids-cover-portrait-3d.png` em retrato e `power-kids-cover-3d.png` em paisagem. São imagens locais geradas para o Power Kids, sem serviço de geração em tempo de execução. `AuthBackdrop` mantém o fundo fixo com enquadramento `cover`, enquanto os controles podem rolar. A logo da entrada é composta em uma camada própria para integrar seu fundo ao cenário sem molduras. Na etapa de formulário, a intensidade da imagem é reduzida; alto contraste usa uma superfície opaca e a redução de estímulos suaviza a cena. A composição nativa `PowerKidsArtwork` continua disponível para temas sem capa em tela cheia.
 
-Animações de 320 ms respeitam a redução de movimento do sistema e a preferência de redução de estímulos do app. Texto ampliado e alto contraste também são aplicados. A tela inicial adapta a composição para aproximadamente 46–54% da altura e mantém o rodapé abaixo dos controles. Formulários podem rolar para acomodar campos, texto ampliado e teclado. Safe areas e ajuste de teclado do iOS usam os recursos existentes do React Native. O app continua usando o tema claro existente.
+Animações de 320 ms respeitam a redução de movimento do sistema e a preferência de redução de estímulos do app. Texto ampliado e alto contraste também são aplicados. A imagem cobre a janela; os controles de entrada e o rodapé ficam na região inferior, sobre o cenário. Formulários podem rolar para acomodar campos, texto ampliado e teclado. Safe areas e ajuste de teclado do iOS usam os recursos existentes do React Native. O app continua usando o tema claro existente.
 
 ## Fluxos disponíveis
 

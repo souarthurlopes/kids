@@ -8,7 +8,10 @@ test("entrada autoral: cabe na tela, e-mail como entrada única e provedores nã
         [390, 844],
         [430, 932],
       ]
-    : [[1440, 1000]]) {
+    : [
+        [768, 1024],
+        [1440, 1000],
+      ]) {
     await page.setViewportSize({ width, height });
     await page.goto("/auth");
     await expect(
@@ -20,9 +23,16 @@ test("entrada autoral: cabe na tela, e-mail como entrada única e provedores nã
     await expect(
       page.getByRole("button", { name: "Continuar com Google", exact: true }),
     ).toHaveCount(0);
-    const hero = await page.getByTestId("auth-hero").boundingBox();
-    expect(hero!.height / height).toBeGreaterThan(0.4);
-    expect(hero!.height / height).toBeLessThan(0.65);
+    const background = await page.getByTestId("auth-backdrop").boundingBox();
+    expect(background!.x).toBe(0);
+    expect(background!.y).toBe(0);
+    expect(background!.width).toBe(width);
+    expect(background!.height).toBe(height);
+    const enter = await page
+      .getByRole("button", { name: "Continuar com e-mail", exact: true })
+      .boundingBox();
+    expect(enter!.y).toBeGreaterThan(background!.y);
+    expect(enter!.y + enter!.height).toBeLessThanOrEqual(background!.height);
     const link = await page
       .getByRole("link", {
         name: "Privacidade — ainda não publicados",

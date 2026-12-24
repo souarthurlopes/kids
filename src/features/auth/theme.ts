@@ -34,6 +34,8 @@ export type AuthTheme = {
   hero: {
     Artwork: ComponentType<ArtworkProps>;
     image?: ImageSourcePropType;
+    portraitImage?: ImageSourcePropType;
+    fullscreen?: boolean;
     imageDescription?: string;
     ratio: number;
   };
@@ -70,6 +72,8 @@ export const authTheme: AuthTheme = {
   hero: {
     Artwork: PowerKidsArtwork,
     image: require("../../../assets/brand/power-kids-cover-3d.png"),
+    portraitImage: require("../../../assets/brand/power-kids-cover-portrait-3d.png"),
+    fullscreen: true,
     imageDescription:
       "Três crianças em 3D compartilham uma Bíblia em um jardim acolhedor.",
     ratio: 0.54,

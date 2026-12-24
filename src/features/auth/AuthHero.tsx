@@ -10,6 +10,8 @@ export function AuthHero({
   top,
   motion,
   compact = false,
+  overlay = false,
+  hideBrand = false,
   onExit,
 }: {
   theme: AuthTheme;
@@ -18,6 +20,8 @@ export function AuthHero({
   top: number;
   motion: MotionState;
   compact?: boolean;
+  overlay?: boolean;
+  hideBrand?: boolean;
   onExit?: () => void;
 }) {
   const Artwork = theme.hero.Artwork;
@@ -27,7 +31,7 @@ export function AuthHero({
       style={{
         height,
         width: "100%",
-        backgroundColor: theme.colors.paper,
+        backgroundColor: overlay ? "transparent" : theme.colors.paper,
         overflow: "hidden",
       }}
     >
@@ -43,6 +47,7 @@ export function AuthHero({
         }}
       >
         {!compact &&
+          !overlay &&
           (theme.hero.image ? (
             <Image
               source={theme.hero.image}
@@ -59,36 +64,44 @@ export function AuthHero({
             />
           ))}
       </AuthTransition>
-      <Image
-        accessible={false}
-        source={require("../../../assets/brand/auth-fade.png")}
-        resizeMode="stretch"
-        style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          bottom: 0,
-          width: "100%",
-          height: Math.min(48, Math.max(18, (height - 88 - top) * 0.12)),
-          tintColor: theme.colors.paper,
-        }}
-      />
-      <View
-        style={{
-          position: "absolute",
-          left: 24,
-          top: top + 8,
-          backgroundColor: theme.colors.paper,
-        }}
-      >
-        <AuthTransition
-          theme={theme}
-          motion={motion}
-          delay={theme.animation.stagger}
+      {!overlay && (
+        <Image
+          accessible={false}
+          source={require("../../../assets/brand/auth-fade.png")}
+          resizeMode="stretch"
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            width: "100%",
+            height: Math.min(48, Math.max(18, (height - 88 - top) * 0.12)),
+            tintColor: theme.colors.paper,
+          }}
+        />
+      )}
+      {!hideBrand && (
+        <View
+          style={{
+            position: "absolute",
+            left: 24,
+            top: top + 8,
+            backgroundColor: overlay ? "transparent" : theme.colors.paper,
+          }}
         >
-          <AuthBrand theme={theme} compact={compact} />
-        </AuthTransition>
-      </View>
+          <AuthTransition
+            theme={theme}
+            motion={motion}
+            delay={theme.animation.stagger}
+          >
+            <AuthBrand
+              theme={theme}
+              compact={compact}
+              overlay={overlay && !compact}
+            />
+          </AuthTransition>
+        </View>
+      )}
       {onExit && !compact && (
         <Pressable
           accessibilityRole="button"
@@ -102,6 +115,8 @@ export function AuthHero({
             height: 48,
             alignItems: "center",
             justifyContent: "center",
+            borderRadius: 24,
+            backgroundColor: overlay ? "#F8F5EFEB" : "transparent",
             opacity: pressed ? 0.5 : 1,
           })}
         >
