@@ -11,11 +11,21 @@ import { useVoice } from "../src/features/voice/useVoice";
 import { VoiceSettings } from "../src/features/voice/VoiceSettings";
 import { cards, categories } from "../src/data/content";
 import { useApp } from "../src/context/AppContext";
-import { Page, Card, Title, Txt, Button, s, brand } from "../src/components/UI";
+import {
+  Page,
+  Card,
+  Title,
+  Txt,
+  Button,
+  s,
+  brand,
+  SectionHeading,
+} from "../src/components/UI";
+import { PhraseComposer } from "../src/features/caa/PhraseComposer";
 export default function CAA() {
   const a = useApp();
   const voice = useVoice("caa");
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const [category, setCategory] = useState("Todos"),
     [phrase, setPhrase] = useState<string[]>([]),
     [custom, setCustom] = useState(""),
@@ -30,35 +40,33 @@ export default function CAA() {
   const speak = voice.speak;
   const mobile = width < 600;
   const cardWidth = (Math.min(width, 1100) - (mobile ? 32 : 48) - 8) / 2;
+  const pinned = height >= 700 && !a.settings.large;
+  const composer = (
+    <PhraseComposer
+      phrase={phrase}
+      compact={pinned}
+      onSpeak={() => speak(phrase.join(". "))}
+      onStop={voice.stop}
+      onUndo={() => setPhrase((v) => v.slice(0, -1))}
+      onClear={() => setPhrase([])}
+    />
+  );
   return (
-    <Page title="Minha voz, do meu jeito 💬">
+    <Page
+      title={pinned ? undefined : "Minha voz, do meu jeito 💬"}
+      stickyContent={
+        pinned ? (
+          <>
+            <SectionHeading title="Minha voz, do meu jeito 💬" />
+            {composer}
+          </>
+        ) : undefined
+      }
+    >
       <Txt>
         Toque em um cartão para falar. Junte cartões para formar uma frase.
       </Txt>
-      <Card>
-        <Txt
-          accessibilityLiveRegion="polite"
-          style={{ fontSize: 22, lineHeight: 32 }}
-        >
-          {phrase.join(" • ") || "O que você quer dizer?"}
-        </Txt>
-        <View style={s.row}>
-          {[
-            ["Falar frase", () => speak(phrase.join(". "))],
-            ["Desfazer", () => setPhrase((v) => v.slice(0, -1))],
-            ["Limpar", () => setPhrase([])],
-            ["Parar voz", voice.stop],
-          ].map(([label, fn]) => (
-            <Button
-              key={String(label)}
-              label={String(label)}
-              secondary={label !== "Falar frase"}
-              style={{ flexBasis: "46%", flexGrow: 1, paddingHorizontal: 8 }}
-              onPress={fn as () => void}
-            />
-          ))}
-        </View>
-      </Card>
+      {!pinned && composer}
       {voice.state === "loading" && (
         <Txt accessibilityLiveRegion="polite">Preparando a voz…</Txt>
       )}

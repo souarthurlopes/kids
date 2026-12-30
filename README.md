@@ -161,6 +161,14 @@ A ativação depende de Supabase configurado, migração, função/segredos e `E
 
 ## Design para celular
 
+### Refinamentos de navegação e aprendizado
+
+O início dos pais apresenta progresso somente das lições publicadas para a criança selecionada, com barra acessível e uma sugestão de lição ainda não concluída. Sem publicações, mostra um estado vazio compacto; não gera progresso, notas escolares ou lições fictícias.
+
+A lista de lições usa cards responsivos com indicadores de conclusão. A área completa oferece filtros por status e busca por título quando há pelo menos quatro publicações; os filtros são reiniciados ao trocar de criança. O início mostra até três publicações e permite abrir a lista completa. Rascunhos continuam fora da lista de pais/crianças. Concluir uma lição informa salvamento, bloqueia toques repetidos durante a solicitação e mantém a leitura disponível após a conclusão.
+
+Na CAA, a frase, os controles de voz e o botão Voltar permanecem juntos durante a rolagem em janelas com pelo menos 700 px de altura e texto padrão. Telas menores ou texto ampliado usam o layout de rolagem para preservar espaço. Frases extensas têm uma área própria de rolagem; todos os cartões continuam funcionais. Não há envio novo de textos, alteração de vozes ou mudança de autorização.
+
 O acompanhamento de pais/professores usa um visual único ao trocar a criança selecionada. As preferências visuais do adulto ficam somente neste dispositivo, em `powerkids.adult-appearance.v1` (três booleanos, sem dados pessoais). Na primeira abertura do demo, usa o padrão já salvo da Lia como referência. Acessibilidade do Modo Kids, voz e cartões continuam individuais. Alterar voz ou vocabulário não sobrescreve as preferências visuais da criança com as do adulto. A tela Mais explica quais ajustes são compartilhados no acompanhamento e aplicados à criança selecionada.
 
 Fundo marfim, cores da logo e cantos assimétricos compõem a identidade das áreas internas. O JPEG original permanece intacto; sua apresentação recebe um ajuste visual de brilho/contraste para integrar o fundo claro. O cabeçalho compacto mantém a logo e os controles de conta na mesma linha em 320 px. A Bíblia tem uma composição orbital própria, feita com Views e ícones já disponíveis, sem imagens remotas ou novas dependências. Essa decoração é removida com redução de estímulos, alto contraste, texto ampliado ou em telas muito estreitas.

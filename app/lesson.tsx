@@ -12,6 +12,8 @@ export default function Lesson() {
     (p) => p.id === id,
   );
   const [notice, setNotice] = useState("");
+  const [saving, setSaving] = useState(false);
+  const completed = !!l && a.done.includes(completionKey(a.selected, l.id));
   useFocusEffect(
     useCallback(() => {
       let active = true;
@@ -109,18 +111,31 @@ export default function Lesson() {
       {a.role !== "teacher" && (
         <Button
           label={
-            a.done.includes(completionKey(a.selected, l.id))
-              ? "✓ Lição concluída"
-              : "Concluir lição"
+            saving
+              ? "Salvando descoberta…"
+              : completed
+                ? "Lição concluída"
+                : "Concluir lição"
           }
-          onPress={() =>
-            a
-              .complete(l.id)
-              .then(() =>
-                setNotice("Lição concluída! Cada descoberta importa."),
-              )
-              .catch((e) => setNotice(e.message))
-          }
+          icon={completed ? "checkmark-circle-outline" : "checkmark-outline"}
+          loading={saving}
+          disabled={completed || !a.selected}
+          onPress={async () => {
+            if (saving || completed) return;
+            setSaving(true);
+            try {
+              await a.complete(l.id);
+              setNotice("Lição concluída! Cada descoberta importa.");
+            } catch (e) {
+              setNotice(
+                e instanceof Error
+                  ? e.message
+                  : "Não foi possível salvar. Tente novamente.",
+              );
+            } finally {
+              setSaving(false);
+            }
+          }}
         />
       )}
       <Txt accessibilityLiveRegion="polite">{notice}</Txt>

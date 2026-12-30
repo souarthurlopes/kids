@@ -4,7 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useApp } from "../../context/AppContext";
 import { completionKey } from "../../data/content";
-import { Button, Card, Txt, s, brand } from "../../components/UI";
+import { Button, Card, Txt, s, brand, EmptyState } from "../../components/UI";
 import {
   ActionCard,
   ActionGrid,
@@ -184,6 +184,12 @@ export function ParentHome({
   const latest = [...lessons].sort((a, b) =>
     (b.published_at || "").localeCompare(a.published_at || ""),
   )[0];
+  const next =
+    [...lessons]
+      .sort((a, b) =>
+        (b.published_at || "").localeCompare(a.published_at || ""),
+      )
+      .find((l) => !a.done.includes(completionKey(a.selected, l.id))) || latest;
   return (
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: width >= 800 ? "row" : "column", gap: 12 }}>
@@ -251,25 +257,93 @@ export function ParentHome({
           onPress={onLessons}
         />
       </View>
-      <Txt style={{ fontSize: 13, lineHeight: 20, color: brand.muted }}>
-        {completed} lições concluídas de {child?.name || "sua criança"}
-      </Txt>
-      {latest ? (
+      {!!lessons.length ? (
+        <Card style={{ gap: 10 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <View
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 14,
+                backgroundColor: brand.tints.turquoise,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Ionicons
+                name="leaf-outline"
+                size={23}
+                color={brand.primary}
+                accessible={false}
+                aria-hidden
+              />
+            </View>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Txt style={{ fontWeight: "800", fontSize: 16, lineHeight: 23 }}>
+                Aprender no seu tempo
+              </Txt>
+              <Txt style={{ fontSize: 13, lineHeight: 20, color: brand.muted }}>
+                {completed} lições concluídas de {child?.name || "sua criança"}
+              </Txt>
+            </View>
+          </View>
+          {!!lessons.length && (
+            <View
+              accessibilityRole="progressbar"
+              accessible
+              accessibilityLabel={`Aprendizado de ${child?.name || "sua criança"}`}
+              aria-valuemin={0}
+              aria-valuemax={lessons.length}
+              aria-valuenow={completed}
+              aria-valuetext={`${completed} de ${lessons.length} lições concluídas`}
+              accessibilityValue={{
+                min: 0,
+                max: lessons.length,
+                now: completed,
+                text: `${completed} de ${lessons.length} lições concluídas`,
+              }}
+              style={{
+                height: 8,
+                borderRadius: 4,
+                backgroundColor: brand.tints.purple,
+                overflow: "hidden",
+              }}
+            >
+              <View
+                style={{
+                  height: 8,
+                  borderRadius: 4,
+                  backgroundColor: brand.primary,
+                  width: `${(completed / lessons.length) * 100}%`,
+                }}
+              />
+            </View>
+          )}
+          <Txt style={{ fontSize: 12, lineHeight: 19, color: brand.muted }}>
+            {lessons.length
+              ? "Cada descoberta faz parte do caminho, sem pressa."
+              : "O acompanhamento começa quando a turma publicar a primeira lição."}
+          </Txt>
+        </Card>
+      ) : (
+        <Txt style={{ fontSize: 13, lineHeight: 20, color: brand.muted }}>
+          0 lições concluídas de {child?.name || "sua criança"}
+        </Txt>
+      )}
+      {next ? (
         <HomeLink
-          label={latest.title}
-          accessibilityLabel={`Abrir lição ${latest.title}`}
+          label={next.title}
+          accessibilityLabel={`Abrir lição ${next.title}`}
           icon="sparkles-outline"
           onPress={() =>
-            router.push({ pathname: "/lesson", params: { id: latest.id } })
+            router.push({ pathname: "/lesson", params: { id: next.id } })
           }
         />
       ) : (
-        <Card>
-          <Txt style={{ fontWeight: "700" }}>Nenhuma lição publicada ainda</Txt>
-          <Txt style={{ fontSize: 13, lineHeight: 20, color: brand.muted }}>
-            As novas descobertas da turma aparecerão aqui.
-          </Txt>
-        </Card>
+        <EmptyState
+          title="Nenhuma lição publicada ainda"
+          description="As novas descobertas da turma aparecerão aqui."
+        />
       )}
       <HomeLink
         label="Comunicação CAA"

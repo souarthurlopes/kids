@@ -1,20 +1,22 @@
 import React, { useState, useCallback } from "react";
-import {
-  View,
-  Pressable,
-  TextInput,
-  Switch,
-  useWindowDimensions,
-} from "react-native";
+import { View, Pressable, TextInput, Switch } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import { formatLessonReference } from "../src/types/lessons";
 import { useApp } from "../src/context/AppContext";
 import { childAuthConfigured } from "../src/features/childAuth/service";
 import { ChildAccountManager } from "../src/features/childAuth/ChildAccountManager";
 import { VoiceSettings } from "../src/features/voice/VoiceSettings";
 import { FamilyUpdates } from "../src/features/updates/FamilyUpdates";
 import { completionKey } from "../src/data/content";
-import { Page, Card, Title, Txt, Button, s, brand } from "../src/components/UI";
+import {
+  Page,
+  Card,
+  Title,
+  Txt,
+  Button,
+  s,
+  brand,
+  SectionHeading,
+} from "../src/components/UI";
 import {
   ActionCard,
   ActionGrid,
@@ -25,9 +27,9 @@ import { ParentHome, ChildSwitcher } from "../src/features/home/ParentHome";
 import { BibleCard } from "../src/features/home/BibleCard";
 import { KidsHome } from "../src/features/home/KidsHome";
 import { TeacherOverview } from "../src/features/home/TeacherOverview";
+import { LessonCollection } from "../src/features/home/LessonCollection";
 export default function Home() {
   const a = useApp();
-  const { width } = useWindowDimensions();
   const [tab, setTab] = useState("home"),
     [name, setName] = useState(""),
     [age, setAge] = useState("7"),
@@ -270,111 +272,46 @@ export default function Home() {
                 onPress={() => setTab("lessons")}
               />
             )}
-            <View style={[s.row, { justifyContent: "space-between" }]}>
-              <Title>Lições da turma</Title>
-              {!a.demo && (
-                <Button
-                  label={refreshing ? "Atualizando…" : "Atualizar lições"}
-                  secondary
-                  disabled={refreshing}
-                  onPress={async () => {
-                    setRefreshing(true);
-                    try {
-                      await a.refreshLessons();
-                      setNotice("");
-                    } catch (e) {
-                      setNotice(
-                        e instanceof Error
-                          ? e.message
-                          : "Não foi possível atualizar.",
-                      );
-                    } finally {
-                      setRefreshing(false);
-                    }
-                  }}
-                />
-              )}
+            <View style={{ gap: 6 }}>
+              <SectionHeading
+                title="Lições da turma"
+                action={
+                  !a.demo ? (
+                    <Button
+                      label={refreshing ? "Atualizando…" : "Atualizar lições"}
+                      secondary
+                      disabled={refreshing}
+                      onPress={async () => {
+                        setRefreshing(true);
+                        try {
+                          await a.refreshLessons();
+                          setNotice("");
+                        } catch (e) {
+                          setNotice(
+                            e instanceof Error
+                              ? e.message
+                              : "Não foi possível atualizar.",
+                          );
+                        } finally {
+                          setRefreshing(false);
+                        }
+                      }}
+                    />
+                  ) : undefined
+                }
+              />
               <Txt style={s.muted}>
                 {a.role === "teacher"
                   ? "Publicações das suas turmas"
                   : `${completed} lições concluídas de ${child?.name || "sua criança"}`}
               </Txt>
             </View>
-            {!lessons.length && (
-              <Card>
-                <Title>Nenhuma lição publicada ainda</Title>
-                <Txt>
-                  {kids
-                    ? "Seu professor vai compartilhar as lições da turma aqui."
-                    : a.role === "teacher"
-                      ? "Crie e publique uma lição para suas turmas."
-                      : `As lições aparecerão aqui quando forem publicadas para a turma de ${child?.name || "sua criança"}.`}
-                </Txt>
-                {a.role === "teacher" && (
-                  <Button
-                    label="Criar e publicar lições"
-                    onPress={() => router.push("/teacher")}
-                  />
-                )}
-              </Card>
-            )}
-            <View
-              style={{
-                flexDirection: width >= 800 ? "row" : "column",
-                gap: 12,
-              }}
-            >
-              {lessons.map((l) => (
-                <Pressable
-                  key={l.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Abrir lição ${l.title}`}
-                  onPress={() =>
-                    router.push({ pathname: "/lesson", params: { id: l.id } })
-                  }
-                  style={{ flex: 1, minWidth: 0 }}
-                >
-                  <Card
-                    style={{
-                      backgroundColor: brand.tints.blue,
-                      height: "100%",
-                      flexDirection: width < 800 ? "row" : "column",
-                      alignItems: width < 800 ? "center" : "stretch",
-                    }}
-                  >
-                    {!a.settings.quiet && (
-                      <Txt
-                        style={{
-                          fontSize: width < 800 ? 32 : 38,
-                          lineHeight: width < 800 ? 44 : 52,
-                        }}
-                      >
-                        📖
-                      </Txt>
-                    )}
-                    <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                      <Txt style={s.label}>
-                        {formatLessonReference(l.scripture) || "Lição da turma"}
-                      </Txt>
-                      <Txt
-                        style={{
-                          fontSize: width < 600 ? 19 : 21,
-                          lineHeight: width < 600 ? 26 : 29,
-                          fontWeight: "800",
-                        }}
-                      >
-                        {l.title}
-                      </Txt>
-                      <Txt>
-                        {a.done.includes(completionKey(a.selected, l.id))
-                          ? "✓ Vamos descobrir de novo?"
-                          : "Abrir lição →"}
-                      </Txt>
-                    </View>
-                  </Card>
-                </Pressable>
-              ))}
-            </View>
+            <LessonCollection
+              key={`${a.role}:${a.selected}:${tab}`}
+              lessons={lessons}
+              preview={tab === "home"}
+              onSeeAll={() => setTab("lessons")}
+            />
             {!kids && (
               <ActionCard
                 horizontal

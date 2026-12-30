@@ -9,6 +9,7 @@ import {
   useWindowDimensions,
   TextStyle,
   ViewStyle,
+  ActivityIndicator,
 } from "react-native";
 import { router } from "expo-router";
 import { useApp } from "../context/AppContext";
@@ -78,6 +79,79 @@ export function Card({
     </View>
   );
 }
+export function SectionHeading({
+  title,
+  action,
+}: {
+  title: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <View style={[s.row, { justifyContent: "space-between" }]}>
+      <Txt
+        accessibilityRole="header"
+        style={{
+          fontSize: 20,
+          lineHeight: 28,
+          fontWeight: "800",
+          minWidth: 0,
+          flexShrink: 1,
+        }}
+      >
+        {title}
+      </Txt>
+      {action}
+    </View>
+  );
+}
+export function EmptyState({
+  title,
+  description,
+  icon = "book-outline",
+  action,
+}: {
+  title: string;
+  description: string;
+  icon?: React.ComponentProps<typeof Ionicons>["name"];
+  action?: React.ReactNode;
+}) {
+  return (
+    <Card style={{ padding: 16, gap: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+        <View
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 16,
+            backgroundColor: brand.tints.yellow,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Ionicons
+            name={icon}
+            size={24}
+            color={brand.primary}
+            accessible={false}
+            aria-hidden
+          />
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+          <Txt
+            accessibilityRole="header"
+            style={{ fontSize: 18, lineHeight: 26, fontWeight: "800" }}
+          >
+            {title}
+          </Txt>
+          <Txt style={{ color: brand.muted, fontSize: 14, lineHeight: 22 }}>
+            {description}
+          </Txt>
+        </View>
+      </View>
+      {action}
+    </Card>
+  );
+}
 export function Button({
   label,
   accessibilityLabel,
@@ -86,6 +160,7 @@ export function Button({
   disabled = false,
   style,
   icon,
+  loading = false,
 }: {
   label: string;
   icon?: React.ComponentProps<typeof Ionicons>["name"];
@@ -93,14 +168,16 @@ export function Button({
   onPress: () => void;
   secondary?: boolean;
   disabled?: boolean;
+  loading?: boolean;
   style?: ViewStyle;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || label}
-      disabled={disabled}
-      accessibilityState={{ disabled }}
+      disabled={disabled || loading}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
+      aria-busy={loading}
       onPress={onPress}
       style={({ pressed }) => [
         {
@@ -120,14 +197,18 @@ export function Button({
         style,
       ]}
     >
-      {icon && (
-        <Ionicons
-          name={icon}
-          size={19}
-          color={secondary ? brand.primary : "white"}
-          accessible={false}
-          aria-hidden={true}
-        />
+      {loading ? (
+        <ActivityIndicator color={secondary ? brand.primary : "white"} />
+      ) : (
+        icon && (
+          <Ionicons
+            name={icon}
+            size={19}
+            color={secondary ? brand.primary : "white"}
+            accessible={false}
+            aria-hidden={true}
+          />
+        )
       )}
       <Txt
         style={{
@@ -148,12 +229,14 @@ export function Page({
   back = true,
   headerRight,
   onBack,
+  stickyContent,
 }: {
   children: React.ReactNode;
   title?: string;
   back?: boolean;
   headerRight?: React.ReactNode;
   onBack?: () => void;
+  stickyContent?: React.ReactNode;
 }) {
   const { width } = useWindowDimensions();
   return (
@@ -174,29 +257,41 @@ export function Page({
       }}
     >
       <View
-        testID="brand-header"
-        style={[
-          s.row,
-          {
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            backgroundColor: brand.background,
-            paddingVertical: 4,
-          },
-        ]}
+        style={{
+          backgroundColor: brand.background,
+          gap: stickyContent ? 8 : 0,
+          paddingBottom: stickyContent ? 8 : 0,
+        }}
       >
-        <BrandLogo compact />
-        {headerRight}
-        {back && (
-          <Button
-            label="← Voltar"
-            secondary
-            onPress={
-              onBack ||
-              (() => (router.canGoBack() ? router.back() : router.replace("/")))
-            }
-          />
-        )}
+        <View
+          testID="brand-header"
+          style={[
+            s.row,
+            {
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              backgroundColor: brand.background,
+              paddingVertical: 4,
+            },
+          ]}
+        >
+          <BrandLogo compact />
+          {headerRight}
+          {back && (
+            <Button
+              label="Voltar"
+              accessibilityLabel="← Voltar"
+              icon="chevron-back"
+              secondary
+              onPress={
+                onBack ||
+                (() =>
+                  router.canGoBack() ? router.back() : router.replace("/"))
+              }
+            />
+          )}
+        </View>
+        {stickyContent}
       </View>
       {title && <Title>{title}</Title>}
       {children}
